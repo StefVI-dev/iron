@@ -164,12 +164,15 @@
 
                     <div id="day-selector-grid" class="grid grid-cols-5 gap-1.5 sm:gap-2"></div>
 
-                    <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-teal-50/70 dark:bg-teal-950/30 border border-teal-200/70 dark:border-teal-900/50">
+                    <div id="extra-rest-banner" class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-teal-50/70 dark:bg-teal-950/30 border border-teal-200/70 dark:border-teal-900/50">
                         <div class="text-xs text-teal-900 dark:text-teal-200">
                             <span class="font-bold">Extra herstel nodig?</span>
-                            <span class="text-teal-700 dark:text-teal-300 sm:ml-1">Log een extra rustdag op je huidige datum.</span>
+                            <span id="extra-rest-status-text" class="text-teal-700 dark:text-teal-300 sm:ml-1">Log een extra rustdag op je huidige datum.</span>
                         </div>
-                        <button type="button" onclick="confirmAddExtraRestDay()" class="px-3 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold transition">+1 Rustdag</button>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" id="btn-remove-extra-rest" onclick="removeExtraRestDayForCurrent()" class="hidden px-3 py-1.5 rounded-xl bg-rose-100 dark:bg-rose-900/40 hover:bg-rose-200 dark:hover:bg-rose-900/60 text-rose-700 dark:text-rose-300 text-xs font-bold transition">Verwijder rustdag</button>
+                            <button type="button" onclick="confirmAddExtraRestDay()" class="px-3 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold transition">+1 Rustdag</button>
+                        </div>
                     </div>
 
                     <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2.5">
@@ -1873,7 +1876,133 @@
             body.classList.toggle('hidden', !open);
             if (chev) chev.style.transform = open ? 'rotate(0deg)' : 'rotate(-90deg)';
         }
-        function changeCycle(c) { appState.currentCycle = c; persistState(true); renderAll(); }
+        const CYCLE_DAYS = 5;
+        const CYCLES_PER_BLOCK = 6;
+        const CYCLE_SPAN_DAYS = CYCLE_DAYS * CYCLES_PER_BLOCK; // 30 dagen per blok
+
+        function parseIsoUtcDay(iso) {
+            const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+            if (!m) return null;
+            return Math.floor(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])) / 86400000);
+        }
+
+        function formatUtcDayIso(dayNum) {
+            const dt = new Date(Number(dayNum) * 86400000);
+            return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}-${String(dt.getUTCDate()).padStart(2, '0')}`;
+        }
+
+        function getExtraRestDatesSet() {
+            const set = new Set();
+            (appState?.workouts || []).forEach(w => {
+                if (!w || w.isRestDay !== true) return;
+                const iso = String(w.date || '').slice(0, 10);
+                if (!iso) return;
+                if (w.isExtraRestDay === true || String(w.id || '').startsWith('rest_') || Number(w.day) !== 5) {
+                    set.add(iso);
+                }
+            });
+            return set;
+        }
+
+        function getCycleSlotIndex(block, cycle, day) {
+            const b = Math.max(1, Number(block) || 1);
+            const c = Math.min(CYCLES_PER_BLOCK, Math.max(1, Number(cycle) || 1));
+            const d = Math.min(CYCLE_DAYS, Math.max(1, Number(day) || 1));
+            return ((b - 1) * CYCLES_PER_BLOCK + (c - 1)) * CYCLE_DAYS + (d - 1);
+        }
+
+        function unpackCycleSlotIndex(slotIdx) {
+            const safe = Math.max(0, Number(slotIdx) || 0);
+            const block = Math.floor(safe / CYCLE_SPAN_DAYS) + 1;
+            const remInBlock = safe % CYCLE_SPAN_DAYS;
+            const cycle = Math.floor(remInBlock / CYCLE_DAYS) + 1;
+            const day = (remInBlock % CYCLE_DAYS) + 1;
+            return { block, cycle, day };
+        }
+
+        // Berekent welke datum bij (block, targetCycle, day) hoort, rekening houdend met extra rustdagen
+        function resolveDateForCycleSlot(block, targetCycle, day) {
+            const draft = ensureDraft();
+            const anchorIso = String(draft?.date || calSelectedDate || getTodayISO()).slice(0, 10);
+            const anchorDayNum = parseIsoUtcDay(anchorIso) ?? parseIsoUtcDay(getTodayISO());
+            const anchorSlot = getCycleSlotIndex(appState.currentBlock, appState.currentCycle, appState.currentDay);
+            const targetSlot = getCycleSlotIndex(block, targetCycle, day);
+            const deltaSlots = targetSlot - anchorSlot;
+
+            const extraRestSet = getExtraRestDatesSet();
+            let curDayNum = anchorDayNum;
+
+            if (deltaSlots > 0) {
+                let remaining = deltaSlots;
+                let guard = 0;
+                while (remaining > 0 && guard < 1000) {
+                    curDayNum += 1;
+                    if (!extraRestSet.has(formatUtcDayIso(curDayNum))) remaining--;
+                    guard++;
+                }
+            } else if (deltaSlots < 0) {
+                let remaining = Math.abs(deltaSlots);
+                let guard = 0;
+                while (remaining > 0 && guard < 1000) {
+                    curDayNum -= 1;
+                    if (!extraRestSet.has(formatUtcDayIso(curDayNum))) remaining--;
+                    guard++;
+                }
+            }
+
+            // Als de landingsdatum zelf een extra rustdag is, schuif één dag door in de richting van de beweging
+            if (deltaSlots !== 0) {
+                const dir = deltaSlots > 0 ? 1 : -1;
+                let guard = 0;
+                while (extraRestSet.has(formatUtcDayIso(curDayNum)) && guard < 30) {
+                    curDayNum += dir;
+                    guard++;
+                }
+            }
+
+            return formatUtcDayIso(curDayNum);
+        }
+
+        // Bepaalt bij het kiezen van een cyclus welke dag (D1-D5) en datum daarbij horen
+        function changeCycle(targetCycle) {
+            const c = Math.min(CYCLES_PER_BLOCK, Math.max(1, Number(targetCycle) || 1));
+            const b = Math.max(1, Number(appState.currentBlock) || 1);
+
+            // Zoek een opgeslagen sessie/datum in de doelcyclus als referentie; anders huidige dag
+            const recordsInCycle = (appState.workouts || []).filter(w =>
+                w && Number(w.block || 1) === b && Number(w.cycle) === c && !w.isExtraRestDay
+            );
+            const preferredDay = recordsInCycle.length
+                ? Math.min(CYCLE_DAYS, Math.max(1, Number(recordsInCycle[recordsInCycle.length - 1].day) || appState.currentDay || 1))
+                : Math.min(CYCLE_DAYS, Math.max(1, Number(appState.currentDay) || 1));
+
+            const resolvedIso = recordsInCycle.length && String(recordsInCycle[recordsInCycle.length - 1].date || '').slice(0, 10)
+                ? String(recordsInCycle[recordsInCycle.length - 1].date).slice(0, 10)
+                : resolveDateForCycleSlot(b, c, preferredDay);
+
+            appState.currentCycle = c;
+            appState.currentDay = preferredDay;
+            calSelectedDate = resolvedIso;
+
+            const draft = ensureDraft();
+            draft.date = resolvedIso;
+
+            persistState(true);
+            renderAll();
+            if (currentTab === 'calendar') renderCalendar();
+        }
+
+        function switchTab(tab) {
+            currentTab = tab;
+            document.querySelectorAll('.tab-section').forEach(s => s.classList.toggle('hidden', s.id !== `tab-${tab}`));
+            document.querySelectorAll('.nav-btn').forEach(b => b.className = `nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition ${b.dataset.tab === tab ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70'}`);
+            document.querySelectorAll('.mobile-nav-btn').forEach(b => b.className = `mobile-nav-btn py-1.5 rounded-xl text-[10px] font-semibold ${b.dataset.tab === tab ? 'text-emerald-600 font-extrabold' : 'text-slate-500'}`);
+            if (tab === 'calendar') renderCalendar();
+            if (tab === 'block') renderBlockOverview();
+            if (tab === 'skills') renderSkills();
+            if (tab === 'progressions') renderProgressions();
+            if (tab === 'stats') renderStats();
+        }
         function selectDay(d) { appState.currentDay = d; persistState(true); renderAll(); }
         function shiftIsoDate(isoDate, deltaDays) {
             const m = String(isoDate || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
@@ -1958,6 +2087,27 @@
             const b = appState.currentBlock;
             const c = appState.currentCycle;
             const d = appState.currentDay;
+        function removeExtraRestDayForCurrent() {
+            const draft = ensureDraft();
+            const date = String(draft?.date || calSelectedDate || getTodayISO()).slice(0, 10);
+            const b = appState.currentBlock;
+            const c = appState.currentCycle;
+            const d = appState.currentDay;
+
+            openConfirmModal(
+                'Extra rustdag verwijderen',
+                `De extra rustdag op ${formatNLDate(date)} (B${b} · C${c} · D${d}) verwijderen en teruggaan naar het trainingsblok?`,
+                () => {
+                    appState.workouts = (appState.workouts || []).filter(w =>
+                        !(w && w.isRestDay && String(w.date || '').slice(0, 10) === date && Number(w.cycle) === Number(c) && Number(w.day) === Number(d))
+                    );
+                    persistState(true);
+                    renderAll();
+                    if (currentTab === 'calendar') renderCalendar();
+                    showToast('Extra rustdag verwijderd', 'info');
+                }
+            );
+        }
 
             openConfirmModal(
                 'Extra rustdag',
@@ -2362,12 +2512,30 @@
             document.getElementById('select-cycle').value = String(c);
             document.getElementById('training-day-title').innerHTML = `Dag ${d}: ${escapeHtml(cfg.title)} <span class="block sm:inline text-xs sm:text-sm font-semibold text-slate-500 dark:text-slate-400 sm:ml-2">(${escapeHtml(streakLabel)})</span>`;
             document.getElementById('day-selector-grid').innerHTML = [1, 2, 3, 4, 5].map(n => `<button type="button" onclick="selectDay(${n})" class="py-2 rounded-xl border text-center ${n === d ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700'}"><div class="text-[10px] font-extrabold">D${n}</div><div class="text-[11px] font-bold">${DAY_CONFIG[n].short}</div></button>`).join('');
-            const hasExtraRestHere = (appState.workouts || []).some(w =>
-                w && w.isRestDay && w.date === sessionDate && Number(w.cycle) === Number(c) && Number(w.day) === Number(d)
+            const extraRestRecord = (appState.workouts || []).find(w =>
+                w && w.isRestDay && String(w.date || '').slice(0, 10) === sessionDate && Number(w.cycle) === Number(c) && Number(w.day) === Number(d)
             );
+            const hasExtraRestHere = Boolean(extraRestRecord);
             const showRestCard = d === 5 || hasExtraRestHere;
             document.getElementById('rest-day-card').classList.toggle('hidden', !showRestCard);
             document.getElementById('training-phases-wrapper').classList.toggle('hidden', showRestCard);
+
+            const bannerEl = document.getElementById('extra-rest-banner');
+            const statusEl = document.getElementById('extra-rest-status-text');
+            const removeBtn = document.getElementById('btn-remove-extra-rest');
+            if (bannerEl && statusEl && removeBtn) {
+                if (hasExtraRestHere) {
+                    bannerEl.className = 'flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-sky-50 dark:bg-sky-950/40 border border-sky-300 dark:border-sky-800';
+                    statusEl.className = 'text-sky-800 dark:text-sky-200 sm:ml-1 font-semibold';
+                    statusEl.textContent = `Gelogd als extra rustdag op ${formatNLDate(sessionDate)} (B${b} · C${c} · D${d}).`;
+                    removeBtn.classList.remove('hidden');
+                } else {
+                    bannerEl.className = 'flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-teal-50/70 dark:bg-teal-950/30 border border-teal-200/70 dark:border-teal-900/50';
+                    statusEl.className = 'text-teal-700 dark:text-teal-300 sm:ml-1';
+                    statusEl.textContent = 'Log een extra rustdag op je huidige datum.';
+                    removeBtn.classList.add('hidden');
+                }
+            }
             renderWorkoutTimerUI();
             renderWarmupSection();
             renderSessionSkills();
