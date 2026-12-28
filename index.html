@@ -149,9 +149,9 @@
                         </div>
                         <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
                             <button type="button" onclick="stepDay(-1)" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition">◀</button>
-                            <select id="select-cycle" onchange="changeCycle(Number(this.value))" class="px-3 py-2 rounded-xl text-sm font-semibold bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
-                                <option value="1">Cyclus 1 (Start &amp; Test)</option>
-                                <option value="2">Cyclus 2 (Opbouw)</option>
+                           <select id="select-cycle" onchange="changeCycle(Number(this.value))" class="px-3 py-2 rounded-xl text-sm font-semibold bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                                <option value="1">Testweek (C1 · Start &amp; Test)</option>
+                                <option value="2">Cyclus 2 (Opbouw · Actief)</option>
                                 <option value="3">Cyclus 3 (Opbouw)</option>
                                 <option value="4">Cyclus 4 (Opbouw)</option>
                                 <option value="5">Cyclus 5 (Piek)</option>
@@ -2063,9 +2063,23 @@
             renderSkills();
             renderSessionSkills();
         }
+        function getCycleLabel(c) {
+            if (Number(c) === 1) return 'Testweek (C1)';
+            if (Number(c) === 6) return 'Cyclus 6 (Deload 50%)';
+            return `Cyclus ${c}`;
+        }
+
         function renderBlockOverview() {
             document.getElementById('block-overview-num').textContent = String(appState.currentBlock);
-            document.getElementById('cycles-roadmap-list').innerHTML = [1, 2, 3, 4, 5, 6].map(c => `<div class="p-3 rounded-xl border flex justify-between items-center ${c === appState.currentCycle ? 'border-emerald-500' : 'border-slate-200 dark:border-slate-800'}"><span class="text-sm font-bold">Cyclus ${c}${c === 6 ? ' (Deload 50%)' : ''}</span><button type="button" onclick="changeCycle(${c});switchTab('training')" class="px-3 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-bold">Openen</button></div>`).join('');
+            document.getElementById('cycles-roadmap-list').innerHTML = [1, 2, 3, 4, 5, 6].map(c => `
+                <div class="p-3 rounded-xl border flex justify-between items-center ${c === appState.currentCycle ? 'border-emerald-500 bg-emerald-50/40 dark:bg-emerald-950/20' : 'border-slate-200 dark:border-slate-800'}">
+                    <div>
+                        <span class="text-sm font-bold">${escapeHtml(getCycleLabel(c))}</span>
+                        ${c === 1 ? '<span class="ml-2 text-[11px] font-semibold text-amber-600 dark:text-amber-400">Voorafgaand aan C2</span>' : ''}
+                    </div>
+                    <button type="button" onclick="changeCycle(${c});switchTab('training')" class="px-3 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-bold">Openen</button>
+                </div>
+            `).join('');
         }
         function renderCalendar() {
             const first = new Date(calYear, calMonth, 1);
