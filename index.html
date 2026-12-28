@@ -1838,52 +1838,73 @@
             return `${base.getUTCFullYear()}-${String(base.getUTCMonth() + 1).padStart(2, '0')}-${String(base.getUTCDate()).padStart(2, '0')}`;
         }
 
+        function hasExtraRestDayOnDate(isoDate) {
+            const target = String(isoDate || '').slice(0, 10);
+            if (!target) return false;
+            return (appState?.workouts || []).some(w =>
+                w && w.isRestDay === true && String(w.id || '').startsWith('rest_') && String(w.date || '').slice(0, 10) === target
+            );
+        }
+
         function stepDay(delta) {
             const step = delta >= 0 ? 1 : -1;
             const prevDraft = ensureDraft();
-            const currentDate = prevDraft?.date || calSelectedDate || getTodayISO();
+            const startDate = String(prevDraft?.date || calSelectedDate || getTodayISO()).slice(0, 10);
 
             let block = Number(appState.currentBlock) || 1;
             let cycle = Number(appState.currentCycle) || 1;
             let day = Number(appState.currentDay) || 1;
+            let nextDate = startDate;
+            let skippedExtraRest = 0;
 
-            day += step;
-            if (day > 5) {
-                day = 1;
-                cycle += 1;
-                if (cycle > 6) {
-                    cycle = 1;
-                    block += 1;
-                }
-            } else if (day < 1) {
-                day = 5;
-                cycle -= 1;
-                if (cycle < 1) {
-                    if (block > 1) {
-                        block -= 1;
-                        cycle = 6;
-                    } else {
-                        block = 1;
+            // Schuif minimaal 1 stap en sla eventuele extra rustdagen op die datum mee over
+            for (let guard = 0; guard < 14; guard++) {
+                nextDate = shiftIsoDate(nextDate, step);
+                day += step;
+
+                if (day > 5) {
+                    day = 1;
+                    cycle += 1;
+                    if (cycle > 6) {
                         cycle = 1;
-                        day = 1;
+                        block += 1;
+                    }
+                } else if (day < 1) {
+                    day = 5;
+                    cycle -= 1;
+                    if (cycle < 1) {
+                        if (block > 1) {
+                            block -= 1;
+                            cycle = 6;
+                        } else {
+                            // Blijf op B1/C1/D1, maar laat de datum wel verder terugschuiven
+                            block = 1;
+                            cycle = 1;
+                            day = 1;
+                        }
                     }
                 }
+
+                if (hasExtraRestDayOnDate(nextDate)) {
+                    skippedExtraRest++;
+                    continue;
+                }
+                break;
             }
 
-            const moved = !(block === appState.currentBlock && cycle === appState.currentCycle && day === appState.currentDay);
             appState.currentBlock = block;
             appState.currentCycle = cycle;
             appState.currentDay = day;
+            calSelectedDate = nextDate;
 
-            if (moved) {
-                const nextDate = shiftIsoDate(currentDate, step);
-                calSelectedDate = nextDate;
-                const nextDraft = ensureDraft();
-                nextDraft.date = nextDate;
-            }
+            const nextDraft = ensureDraft();
+            nextDraft.date = nextDate;
 
             persistState(true);
             renderAll();
+            if (skippedExtraRest > 0) {
+                showToast(`${skippedExtraRest} extra rustdag overgeslagen (${formatNLDate(nextDate)})`, 'info');
+            }
         }
         function confirmAddExtraRestDay() {
             const date = getTodayISO();
