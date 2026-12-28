@@ -2181,14 +2181,35 @@
             document.getElementById('timer-start-btn').textContent = restTimer.running ? 'Pauze' : 'Start';
         }
 
+        function getStreakDayNumber(isoDate, anchorIso = '2026-09-27') {
+            const parseUtcDay = (val) => {
+                const m = String(val || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+                if (!m) return null;
+                return Math.floor(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])) / 86400000);
+            };
+            const targetDay = parseUtcDay(isoDate);
+            const anchorDay = parseUtcDay(anchorIso);
+            if (targetDay === null || anchorDay === null) return null;
+            return (targetDay - anchorDay) + 1; // 27 sep 2026 = dag 1
+        }
+
         function renderAll() {
             const b = appState.currentBlock, c = appState.currentCycle, d = appState.currentDay, cfg = DAY_CONFIG[d] || DAY_CONFIG[1];
+            const draft = ensureDraft();
+            const sessionDate = draft?.date || getTodayISO();
+            const streakDay = getStreakDayNumber(sessionDate, '2026-09-27');
+            const streakLabel = streakDay === null
+                ? formatNLDate(sessionDate)
+                : (streakDay >= 1
+                    ? `${formatNLDate(sessionDate)} · Dag ${streakDay} sinds 27 sep 2026`
+                    : `${formatNLDate(sessionDate)} · ${Math.abs(streakDay) + 1}d vóór 27 sep 2026`);
+
             document.getElementById('sidebar-weight').textContent = formatKg(getCurrentWeight(), 1);
             document.getElementById('training-weight-status').textContent = `Laatst gemeten: ${formatKg(getCurrentWeight(), 1)} kg`;
             document.getElementById('training-weight-input').value = String(getCurrentWeight());
             document.getElementById('display-block').textContent = String(b);
             document.getElementById('select-cycle').value = String(c);
-            document.getElementById('training-day-title').textContent = `Dag ${d}: ${cfg.title}`;
+            document.getElementById('training-day-title').innerHTML = `Dag ${d}: ${escapeHtml(cfg.title)} <span class="block sm:inline text-xs sm:text-sm font-semibold text-slate-500 dark:text-slate-400 sm:ml-2">(${escapeHtml(streakLabel)})</span>`;
             document.getElementById('day-selector-grid').innerHTML = [1, 2, 3, 4, 5].map(n => `<button type="button" onclick="selectDay(${n})" class="py-2 rounded-xl border text-center ${n === d ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700'}"><div class="text-[10px] font-extrabold">D${n}</div><div class="text-[11px] font-bold">${DAY_CONFIG[n].short}</div></button>`).join('');
             document.getElementById('rest-day-card').classList.toggle('hidden', d !== 5);
             document.getElementById('training-phases-wrapper').classList.toggle('hidden', d === 5);
