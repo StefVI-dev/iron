@@ -148,8 +148,9 @@
                             <h2 id="training-day-title" class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white mt-1">Dag 1: Pull (Doel: 20)</h2>
                         </div>
                         <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                            <button type="button" onclick="goTrainingToday()" class="px-3 py-2 rounded-xl text-xs font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white transition">Vandaag</button>
                             <button type="button" onclick="stepDay(-1)" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition">◀</button>
-                           <select id="select-cycle" onchange="changeCycle(Number(this.value))" class="px-3 py-2 rounded-xl text-sm font-semibold bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                            <select id="select-cycle" onchange="changeCycle(Number(this.value))" class="px-3 py-2 rounded-xl text-sm font-semibold bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
                                 <option value="1">Testweek (C1 · Start &amp; Test)</option>
                                 <option value="2">Cyclus 2 (Opbouw · Actief)</option>
                                 <option value="3">Cyclus 3 (Opbouw)</option>
@@ -1023,13 +1024,21 @@
             return records;
         }
 
+       const TODAY_ANCHOR_CYCLE = 2;
+        const TODAY_ANCHOR_DAY = 2;
+
         function getDefaultState() {
+            const today = getTodayISO();
             return {
                 theme: 'light',
                 programStartDate: PROGRAM_START_DATE,
+                anchorDate: today,
+                anchorBlock: 1,
+                anchorCycle: TODAY_ANCHOR_CYCLE,
+                anchorDay: TODAY_ANCHOR_DAY,
                 currentBlock: 1,
-                currentCycle: 1,
-                currentDay: 1,
+                currentCycle: TODAY_ANCHOR_CYCLE,
+                currentDay: TODAY_ANCHOR_DAY,
                 coreRoutine: 'A',
                 coreSec: 30,
                 coreRestSec: 10,
@@ -1044,8 +1053,8 @@
                 customExercises: [],
                 sessionChecks: {},
                 sessionDrafts: {},
-                workouts: buildInitialContinuityWorkouts(),
-                bodyWeights: [{ date: getTodayISO(), kg: 82.0 }],
+                workouts: [],
+                bodyWeights: [{ date: today, kg: 82.0 }],
                 updatedAt: Date.now()
             };
         }
@@ -1053,11 +1062,15 @@
         function normalizeState(raw) {
             const def = getDefaultState();
             const src = raw && typeof raw === 'object' ? raw : {};
-            const hasWorkouts = Array.isArray(src.workouts) && src.workouts.length > 0;
+            const cleanWorkouts = (Array.isArray(src.workouts) ? src.workouts : []).filter(w => w && !w.isSeed);
             const merged = {
                 ...def,
                 ...src,
                 programStartDate: src.programStartDate || PROGRAM_START_DATE,
+                anchorDate: src.anchorDate || getTodayISO(),
+                anchorBlock: Math.max(1, Number(src.anchorBlock) || 1),
+                anchorCycle: Math.min(6, Math.max(1, Number(src.anchorCycle) || TODAY_ANCHOR_CYCLE)),
+                anchorDay: Math.min(5, Math.max(1, Number(src.anchorDay) || TODAY_ANCHOR_DAY)),
                 warmupConfig: { ...def.warmupConfig, ...(src.warmupConfig || {}) },
                 workoutTimer: { ...def.workoutTimer, ...(src.workoutTimer || {}) },
                 skillProgress: { ...(src.skillProgress || {}) },
@@ -1067,14 +1080,14 @@
                 customExercises: Array.isArray(src.customExercises) ? src.customExercises : [],
                 sessionChecks: src.sessionChecks && typeof src.sessionChecks === 'object' ? src.sessionChecks : {},
                 sessionDrafts: src.sessionDrafts && typeof src.sessionDrafts === 'object' ? src.sessionDrafts : {},
-                workouts: hasWorkouts ? src.workouts : def.workouts,
+                workouts: cleanWorkouts,
                 bodyWeights: Array.isArray(src.bodyWeights) && src.bodyWeights.length ? src.bodyWeights : def.bodyWeights,
                 activeSkills: Array.isArray(src.activeSkills) && src.activeSkills.length ? src.activeSkills.slice(0, 2) : def.activeSkills,
                 updatedAt: Number(src.updatedAt) || Date.now()
             };
             merged.currentBlock = Math.max(1, Number(merged.currentBlock) || 1);
-            merged.currentCycle = Math.min(6, Math.max(1, Number(merged.currentCycle) || 1));
-            merged.currentDay = Math.min(5, Math.max(1, Number(merged.currentDay) || 1));
+            merged.currentCycle = Math.min(6, Math.max(1, Number(merged.currentCycle) || TODAY_ANCHOR_CYCLE));
+            merged.currentDay = Math.min(5, Math.max(1, Number(merged.currentDay) || TODAY_ANCHOR_DAY));
             return merged;
         }
 
@@ -1512,14 +1525,17 @@
             if (!appState.sessionDrafts[k]) {
                 const d = appState.currentDay;
                 const ex = DAY_CONFIG[d]?.exercises?.[0];
+                const isTestWeek = Number(appState.currentCycle) === 1;
+                const setCount = d === 5 ? 0 : (isTestWeek ? 1 : (appState.currentCycle === 6 ? 4 : 8));
                 appState.sessionDrafts[k] = {
                     mode: 'single',
+                    isMaxTest: isTestWeek,
                     exerciseId: ex?.id || 'custom',
                     bwPercent: ex?.bwPct || 0,
                     emomInterval: 90,
                     date: getTodayISO(),
-                    notes: '',
-                    setRows: Array.from({ length: d === 5 ? 0 : (appState.currentCycle === 6 ? 4 : 8) }, () => ({ reps: '', extraKg: '', done: false })),
+                    notes: isTestWeek ? 'Testweek — max set' : '',
+                    setRows: Array.from({ length: setCount }, () => ({ reps: '', extraKg: '', done: false })),
                     multiExercises: [
                         { id: ex?.id || 'pullups', bwPct: ex?.bwPct || 100, sets: [{ reps: '', extraKg: '' }, { reps: '', extraKg: '' }] },
                         { id: 'ring_rows', bwPct: 65, sets: [{ reps: '', extraKg: '' }, { reps: '', extraKg: '' }] }
@@ -1810,8 +1826,38 @@
         }
 
         // Navigatie & overige tabs
+       function goTrainingToday() {
+            const today = getTodayISO();
+            appState.anchorDate = today;
+            appState.anchorBlock = appState.anchorBlock || 1;
+            appState.anchorCycle = appState.anchorCycle || TODAY_ANCHOR_CYCLE;
+            appState.anchorDay = appState.anchorDay || TODAY_ANCHOR_DAY;
+
+            appState.currentBlock = appState.anchorBlock;
+            appState.currentCycle = appState.anchorCycle;
+            appState.currentDay = appState.anchorDay;
+            calSelectedDate = today;
+
+            const draft = ensureDraft();
+            draft.date = today;
+
+            persistState(true);
+            renderAll();
+            showToast(`Terug op vandaag (${formatNLDate(today)} · C${appState.currentCycle} D${appState.currentDay})`, 'info');
+        }
+
         function switchTab(tab) {
             currentTab = tab;
+            if (tab === 'training' && appState) {
+                const today = getTodayISO();
+                appState.currentBlock = appState.anchorBlock || 1;
+                appState.currentCycle = appState.anchorCycle || TODAY_ANCHOR_CYCLE;
+                appState.currentDay = appState.anchorDay || TODAY_ANCHOR_DAY;
+                calSelectedDate = today;
+                const draft = ensureDraft();
+                draft.date = today;
+                renderAll();
+            }
             document.querySelectorAll('.tab-section').forEach(s => s.classList.toggle('hidden', s.id !== `tab-${tab}`));
             document.querySelectorAll('.nav-btn').forEach(b => b.className = `nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition ${b.dataset.tab === tab ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70'}`);
             document.querySelectorAll('.mobile-nav-btn').forEach(b => b.className = `mobile-nav-btn py-1.5 rounded-xl text-[10px] font-semibold ${b.dataset.tab === tab ? 'text-emerald-600 font-extrabold' : 'text-slate-500'}`);
@@ -1907,13 +1953,35 @@
             }
         }
         function confirmAddExtraRestDay() {
-            const date = getTodayISO();
-            openConfirmModal('Extra rustdag', `${formatNLDate(date)} als extra rustdag loggen?`, () => {
-                appState.workouts.push({ id: `rest_${date}`, block: appState.currentBlock, cycle: appState.currentCycle, day: 5, date, isRestDay: true, notes: 'Extra rustdag', savedAt: Date.now() });
-                persistState(true);
-                renderAll();
-                showToast('Extra rustdag opgeslagen', 'success');
-            });
+            const draft = ensureDraft();
+            const date = String(draft?.date || calSelectedDate || getTodayISO()).slice(0, 10);
+            const b = appState.currentBlock;
+            const c = appState.currentCycle;
+            const d = appState.currentDay;
+
+            openConfirmModal(
+                'Extra rustdag',
+                `${formatNLDate(date)} (B${b} · C${c} · D${d}) als extra rustdag loggen zonder je cyclus te verzetten?`,
+                () => {
+                    const id = `rest_${date}_b${b}_c${c}_d${d}`;
+                    appState.workouts = (appState.workouts || []).filter(w => w.id !== id);
+                    appState.workouts.push({
+                        id,
+                        block: b,
+                        cycle: c,
+                        day: d,
+                        date,
+                        isRestDay: true,
+                        isExtraRestDay: true,
+                        notes: `Extra rustdag op C${c} D${d}`,
+                        savedAt: Date.now()
+                    });
+                    persistState(true);
+                    renderAll();
+                    if (currentTab === 'calendar') renderCalendar();
+                    showToast(`Extra rustdag gelogd op ${formatNLDate(date)}`, 'success');
+                }
+            );
         }
         function logBodyWeightFromTraining() {
             const kg = Number(document.getElementById('training-weight-input').value);
@@ -2294,8 +2362,12 @@
             document.getElementById('select-cycle').value = String(c);
             document.getElementById('training-day-title').innerHTML = `Dag ${d}: ${escapeHtml(cfg.title)} <span class="block sm:inline text-xs sm:text-sm font-semibold text-slate-500 dark:text-slate-400 sm:ml-2">(${escapeHtml(streakLabel)})</span>`;
             document.getElementById('day-selector-grid').innerHTML = [1, 2, 3, 4, 5].map(n => `<button type="button" onclick="selectDay(${n})" class="py-2 rounded-xl border text-center ${n === d ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700'}"><div class="text-[10px] font-extrabold">D${n}</div><div class="text-[11px] font-bold">${DAY_CONFIG[n].short}</div></button>`).join('');
-            document.getElementById('rest-day-card').classList.toggle('hidden', d !== 5);
-            document.getElementById('training-phases-wrapper').classList.toggle('hidden', d === 5);
+            const hasExtraRestHere = (appState.workouts || []).some(w =>
+                w && w.isRestDay && w.date === sessionDate && Number(w.cycle) === Number(c) && Number(w.day) === Number(d)
+            );
+            const showRestCard = d === 5 || hasExtraRestHere;
+            document.getElementById('rest-day-card').classList.toggle('hidden', !showRestCard);
+            document.getElementById('training-phases-wrapper').classList.toggle('hidden', showRestCard);
             renderWorkoutTimerUI();
             renderWarmupSection();
             renderSessionSkills();
