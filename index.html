@@ -2015,20 +2015,43 @@
             const prefix = `${calYear}-${String(calMonth + 1).padStart(2, '0')}`;
             const cells = Array.from({ length: offset }, () => '<div class="h-12 sm:h-14"></div>');
 
+            const toIsoDate = (val) => {
+                if (!val) return '';
+                const s = String(val).trim();
+                const m = s.match(/^(\d{4}-\d{2}-\d{2})/);
+                if (m) return m[1];
+                const dt = new Date(s);
+                if (Number.isNaN(dt.getTime())) return '';
+                return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+            };
+
+            const isTrainingRecord = (rec) => {
+                if (!rec) return false;
+                if (rec.isRestDay === true) return false;
+                if (Number(rec.day) === 5 && !Number(rec.tonnageKg) && !Number(rec.totalReps)) return false;
+                return true;
+            };
+
             for (let d = 1; d <= days; d++) {
                 const iso = `${prefix}-${String(d).padStart(2, '0')}`;
-                const dayRecords = workouts.filter(x => x.date === iso);
-                const hasTrain = dayRecords.some(x => !x.isRestDay);
-                const hasRest = dayRecords.some(x => x.isRestDay);
+                const dayRecords = workouts.filter(x => toIsoDate(x?.date) === iso);
+                const hasTrain = dayRecords.some(isTrainingRecord);
+                const hasRest = dayRecords.some(x => x?.isRestDay === true);
                 const cls = hasTrain
                     ? 'bg-emerald-100/90 dark:bg-emerald-950/50 border-emerald-400 text-emerald-950 dark:text-emerald-200'
                     : (hasRest ? 'bg-sky-100/90 dark:bg-sky-950/50 border-sky-300 text-sky-950 dark:text-sky-200' : 'border-slate-200 dark:border-slate-800');
                 const selRing = iso === calSelectedDate ? 'ring-2 ring-emerald-500' : '';
-                const dot = hasTrain ? '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>' : (hasRest ? '<span class="w-1.5 h-1.5 rounded-full bg-sky-400"></span>' : '');
+                const dot = hasTrain
+                    ? '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>'
+                    : (hasRest ? '<span class="w-1.5 h-1.5 rounded-full bg-sky-400"></span>' : '');
+                const label = hasTrain ? 'Train' : (hasRest ? 'Rust' : '');
                 cells.push(`
                     <button type="button" onclick="selectCalendarDate('${iso}')" class="h-12 sm:h-14 p-1.5 rounded-xl border text-left flex flex-col justify-between transition ${cls} ${selRing}">
                         <span class="text-[11px] font-extrabold">${d}</span>
-                        <span class="flex items-center gap-1">${dot}</span>
+                        <span class="flex items-center justify-between gap-1">
+                            <span class="flex items-center gap-1">${dot}</span>
+                            ${label ? `<span class="text-[9px] font-bold opacity-80">${label}</span>` : ''}
+                        </span>
                     </button>
                 `);
             }
