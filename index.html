@@ -1839,15 +1839,64 @@
                 showToast('Gewicht opgeslagen', 'success');
             }
         }
+        function getDaySkillCategories(day) {
+            const map = {
+                1: ['Pull', 'Pull/Push', 'Lever', 'Rings', 'Mobility'], // D1: Pull
+                2: ['Balance', 'Compression', 'Core'],                 // D2: Squat
+                3: ['Push', 'Pull/Push', 'Balance', 'Rings'],         // D3: Push
+                4: ['Core', 'Compression', 'Mobility', 'Lever']       // D4: Hinge
+            };
+            return map[Number(day)] || ['Balance', 'Compression', 'Core'];
+        }
+
+        function pickSessionSkillForDay(day) {
+            const active = (appState.activeSkills || [])
+                .map(id => OG_SKILLS_LIBRARY.find(s => s.id === id))
+                .filter(Boolean);
+            if (!active.length) return null;
+
+            const preferredCats = getDaySkillCategories(day);
+            const matched = active.find(skill => preferredCats.includes(skill.category));
+            if (matched) return { skill: matched, matchedDay: true };
+
+            // Fallback: roteer deterministisch over actieve skills op basis van dag/cyclus
+            const idx = ((Number(appState.currentCycle) || 1) + (Number(day) || 1)) % active.length;
+            return { skill: active[idx], matchedDay: false };
+        }
+
         function renderSessionSkills() {
-            const active = appState.activeSkills.map(id => OG_SKILLS_LIBRARY.find(s => s.id === id)).filter(Boolean);
-            document.getElementById('session-skills-container').innerHTML = active.map(s => {
-                const lvl = Number(appState.skillProgress?.[s.id]) || 0;
-                const stepLabel = s.steps?.[lvl] || s.steps?.[0] || '';
-                const stdLabel = s.standards?.[lvl] || '3×8–12 / 30s';
-                const met = Boolean(appState.skillStandardsMet?.[`${s.id}_${lvl}`]);
-                return `<div class="p-3 rounded-xl bg-indigo-50/60 dark:bg-indigo-950/25 border border-indigo-200/70 dark:border-indigo-900/50 flex items-center justify-between gap-3"><div class="min-w-0"><div class="text-sm font-extrabold">${escapeHtml(s.name)}</div><div class="text-xs text-slate-600 dark:text-slate-300">Stap ${lvl + 1}/${s.steps?.length || 5}: ${escapeHtml(stepLabel)} · <span class="font-semibold text-indigo-700 dark:text-indigo-300">OG: ${escapeHtml(stdLabel)}</span></div><div class="text-[11px] text-slate-500">${escapeHtml(s.cue)}</div></div><label class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-800 text-xs font-bold shrink-0 cursor-pointer"><input type="checkbox" ${met ? 'checked' : ''} onchange="toggleSkillStandard('${s.id}', ${lvl}, this.checked)" class="w-4 h-4 rounded text-indigo-600"><span>Gehaald</span></label></div>`;
-            }).join('');
+            const container = document.getElementById('session-skills-container');
+            if (!container) return;
+
+            const picked = pickSessionSkillForDay(appState.currentDay);
+            if (!picked) {
+                container.innerHTML = `<div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 text-xs text-slate-500">Geen actieve skill geselecteerd. Kies er een in <strong>OG Skills (Max 2)</strong>.</div>`;
+                return;
+            }
+
+            const { skill: s, matchedDay } = picked;
+            const lvl = Number(appState.skillProgress?.[s.id]) || 0;
+            const stepLabel = s.steps?.[lvl] || s.steps?.[0] || '';
+            const stdLabel = s.standards?.[lvl] || '3×8–12 / 30s';
+            const met = Boolean(appState.skillStandardsMet?.[`${s.id}_${lvl}`]);
+            const dayShort = DAY_CONFIG[appState.currentDay]?.short || `D${appState.currentDay}`;
+
+            container.innerHTML = `
+                <div class="p-3 rounded-xl bg-indigo-50/60 dark:bg-indigo-950/25 border border-indigo-200/70 dark:border-indigo-900/50 flex items-center justify-between gap-3">
+                    <div class="min-w-0">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <span class="text-sm font-extrabold">${escapeHtml(s.name)}</span>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-800 dark:bg-indigo-900/50 dark:text-indigo-200">${escapeHtml(s.category)}</span>
+                            <span class="text-[10px] font-semibold text-slate-500 dark:text-slate-400">${matchedDay ? `Match met ${dayShort}` : `Rotatie op ${dayShort}`}</span>
+                        </div>
+                        <div class="text-xs text-slate-600 dark:text-slate-300 mt-0.5">Stap ${lvl + 1}/${s.steps?.length || 5}: ${escapeHtml(stepLabel)} · <span class="font-semibold text-indigo-700 dark:text-indigo-300">OG: ${escapeHtml(stdLabel)}</span></div>
+                        <div class="text-[11px] text-slate-500">${escapeHtml(s.cue)}</div>
+                    </div>
+                    <label class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-800 text-xs font-bold shrink-0 cursor-pointer">
+                        <input type="checkbox" ${met ? 'checked' : ''} onchange="toggleSkillStandard('${s.id}', ${lvl}, this.checked)" class="w-4 h-4 rounded text-indigo-600">
+                        <span>Gehaald</span>
+                    </label>
+                </div>`;
         }
         function toggleSkillStandard(skillId, stepIdx, checked) {
             if (!appState.skillStandardsMet) appState.skillStandardsMet = {};
