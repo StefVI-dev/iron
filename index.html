@@ -1849,18 +1849,119 @@
             showToast(`Terug op vandaag (${formatNLDate(today)} · C${appState.currentCycle} D${appState.currentDay})`, 'info');
         }
 
+        const ANCHOR_DATE = '2026-12-27';
+        const ANCHOR_BLOCK = 1;
+        const ANCHOR_CYCLE = 2;
+        const ANCHOR_DAY = 2;
+        const CYCLE_DAYS = 5;
+        const CYCLES_PER_BLOCK = 6;
+        const CYCLE_SPAN_DAYS = CYCLE_DAYS * CYCLES_PER_BLOCK;
+
+        function parseIsoUtcDay(iso) {
+            const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+            if (!m) return null;
+            return Math.floor(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])) / 86400000);
+        }
+
+        function formatUtcDayIso(dayNum) {
+            const dt = new Date(Number(dayNum) * 86400000);
+            return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}-${String(dt.getUTCDate()).padStart(2, '0')}`;
+        }
+
+        function slotToIndex(block, cycle, day) {
+            const b = Math.max(1, Number(block) || 1);
+            const c = Math.min(CYCLES_PER_BLOCK, Math.max(1, Number(cycle) || 1));
+            const d = Math.min(CYCLE_DAYS, Math.max(1, Number(day) || 1));
+            return ((b - 1) * CYCLES_PER_BLOCK + (c - 1)) * CYCLE_DAYS + (d - 1);
+        }
+
+        function indexToSlot(idx) {
+            const safe = Math.max(0, Number(idx) || 0);
+            const block = Math.floor(safe / CYCLE_SPAN_DAYS) + 1;
+            const rem = safe % CYCLE_SPAN_DAYS;
+            const cycle = Math.floor(rem / CYCLE_DAYS) + 1;
+            const day = (rem % CYCLE_DAYS) + 1;
+            return { block, cycle, day };
+        }
+
+        function isExtraRestRecord(w) {
+            if (!w || w.isRestDay !== true) return false;
+            return w.isExtraRestDay === true || String(w.id || '').startsWith('rest_');
+        }
+
+        function buildTimelineFromAnchor() {
+            const anchorIdx = slotToIndex(ANCHOR_BLOCK, ANCHOR_CYCLE, ANCHOR_DAY);
+            const anchorDayNum = parseIsoUtcDay(ANCHOR_DATE);
+            const extraByDate = new Map();
+
+            (appState?.workouts || []).forEach(w => {
+                if (!isExtraRestRecord(w)) return;
+                const iso = String(w.date || '').slice(0, 10);
+                if (iso) extraByDate.set(iso, w);
+            });
+
+            const entries = [];
+            const minIdx = Math.max(0, anchorIdx - 180);
+            const maxIdx = anchorIdx + 360;
+
+            const backEntries = [];
+            let backDay = anchorDayNum;
+            for (let idx = anchorIdx - 1; idx >= minIdx; idx--) {
+                backDay -= 1;
+                const backIso = formatUtcDayIso(backDay);
+                if (extraByDate.has(backIso)) {
+                    backEntries.unshift({ date: backIso, isExtraRest: true, slot: indexToSlot(idx + 1) });
+                }
+                backEntries.unshift({ date: backIso, isExtraRest: false, slot: indexToSlot(idx) });
+            }
+
+            entries.push(...backEntries);
+            entries.push({ date: ANCHOR_DATE, isExtraRest: extraByDate.has(ANCHOR_DATE), slot: indexToSlot(anchorIdx) });
+
+            let curDayNum = anchorDayNum;
+            for (let idx = anchorIdx + 1; idx <= maxIdx; idx++) {
+                curDayNum += 1;
+                let iso = formatUtcDayIso(curDayNum);
+                while (extraByDate.has(iso)) {
+                    entries.push({ date: iso, isExtraRest: true, slot: indexToSlot(idx - 1) });
+                    curDayNum += 1;
+                    iso = formatUtcDayIso(curDayNum);
+                }
+                entries.push({ date: iso, isExtraRest: false, slot: indexToSlot(idx) });
+            }
+
+            return entries;
+        }
+
+        function findTimelineIndex(entries, block, cycle, day, preferDate) {
+            const isoPref = String(preferDate || '').slice(0, 10);
+            if (isoPref) {
+                const exact = entries.findIndex(e => e.date === isoPref);
+                if (exact >= 0) return exact;
+            }
+            const match = entries.findIndex(e =>
+                !e.isExtraRest &&
+                e.slot.block === Number(block) &&
+                e.slot.cycle === Number(cycle) &&
+                e.slot.day === Number(day)
+            );
+            if (match >= 0) return match;
+            const anchorIdx = entries.findIndex(e => e.date === ANCHOR_DATE);
+            return anchorIdx >= 0 ? anchorIdx : 0;
+        }
+
+        function applyTimelineEntry(entry) {
+            if (!entry) return;
+            appState.currentBlock = entry.slot.block;
+            appState.currentCycle = entry.slot.cycle;
+            appState.currentDay = entry.slot.day;
+            calSelectedDate = entry.date;
+            const draft = ensureDraft();
+            draft.date = entry.date;
+        }
+
         function switchTab(tab) {
             currentTab = tab;
-            if (tab === 'training' && appState) {
-                const today = getTodayISO();
-                appState.currentBlock = appState.anchorBlock || 1;
-                appState.currentCycle = appState.anchorCycle || TODAY_ANCHOR_CYCLE;
-                appState.currentDay = appState.anchorDay || TODAY_ANCHOR_DAY;
-                calSelectedDate = today;
-                const draft = ensureDraft();
-                draft.date = today;
-                renderAll();
-            }
             document.querySelectorAll('.tab-section').forEach(s => s.classList.toggle('hidden', s.id !== `tab-${tab}`));
             document.querySelectorAll('.nav-btn').forEach(b => b.className = `nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition ${b.dataset.tab === tab ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70'}`);
             document.querySelectorAll('.mobile-nav-btn').forEach(b => b.className = `mobile-nav-btn py-1.5 rounded-xl text-[10px] font-semibold ${b.dataset.tab === tab ? 'text-emerald-600 font-extrabold' : 'text-slate-500'}`);
@@ -1869,6 +1970,79 @@
             if (tab === 'skills') renderSkills();
             if (tab === 'progressions') renderProgressions();
             if (tab === 'stats') renderStats();
+        }
+        function toggleAccordion(bodyId, chevId) {
+            const body = document.getElementById(bodyId), chev = document.getElementById(chevId);
+            const open = body.classList.contains('hidden');
+            body.classList.toggle('hidden', !open);
+            if (chev) chev.style.transform = open ? 'rotate(0deg)' : 'rotate(-90deg)';
+        }
+        function changeCycle(targetCycle) {
+            const c = Math.min(CYCLES_PER_BLOCK, Math.max(1, Number(targetCycle) || 1));
+            const b = Math.max(1, Number(appState.currentBlock) || 1);
+
+            const savedD1 = (appState.workouts || []).find(w =>
+                w && !isExtraRestRecord(w) &&
+                Number(w.block || 1) === b &&
+                Number(w.cycle) === c &&
+                Number(w.day) === 1
+            );
+
+            if (savedD1 && savedD1.date) {
+                appState.currentBlock = b;
+                appState.currentCycle = c;
+                appState.currentDay = 1;
+                calSelectedDate = String(savedD1.date).slice(0, 10);
+                const draft = ensureDraft();
+                draft.date = calSelectedDate;
+            } else {
+                const entries = buildTimelineFromAnchor();
+                const targetEntry = entries.find(e =>
+                    !e.isExtraRest &&
+                    e.slot.block === b &&
+                    e.slot.cycle === c &&
+                    e.slot.day === 1
+                );
+                if (targetEntry) applyTimelineEntry(targetEntry);
+            }
+
+            persistState(true);
+            renderAll();
+            if (currentTab === 'calendar') renderCalendar();
+        }
+        function selectDay(d) {
+            appState.currentDay = d;
+            persistState(true);
+            renderAll();
+        }
+        function stepDay(delta) {
+            const step = delta >= 0 ? 1 : -1;
+            const draft = ensureDraft();
+            const entries = buildTimelineFromAnchor();
+            const curPos = findTimelineIndex(
+                entries,
+                appState.currentBlock,
+                appState.currentCycle,
+                appState.currentDay,
+                draft?.date || calSelectedDate
+            );
+            const nextPos = Math.min(entries.length - 1, Math.max(0, curPos + step));
+            applyTimelineEntry(entries[nextPos]);
+            persistState(true);
+            renderAll();
+            if (currentTab === 'calendar') renderCalendar();
+        }
+        function goTrainingToday() {
+            const entries = buildTimelineFromAnchor();
+            const anchorEntry = entries.find(e => e.date === ANCHOR_DATE) || {
+                date: ANCHOR_DATE,
+                slot: { block: ANCHOR_BLOCK, cycle: ANCHOR_CYCLE, day: ANCHOR_DAY }
+            };
+            applyTimelineEntry(anchorEntry);
+            persistState(true);
+            renderAll();
+            if (currentTab === 'calendar') renderCalendar();
+            showToast(`Terug op anker (${formatNLDate(ANCHOR_DATE)} · C${ANCHOR_CYCLE} D${ANCHOR_DAY})`, 'info');
         }
         function toggleAccordion(bodyId, chevId) {
             const body = document.getElementById(bodyId), chev = document.getElementById(chevId);
