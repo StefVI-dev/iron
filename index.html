@@ -1173,10 +1173,11 @@
         }
 
         // Handsfree Mark Wildman Core Circuit Timer
-        let coreState = { running: false, round: 1, index: 0, isRest: false, remainingSec: 30, endMs: 0, intervalId: null };
+        let coreState = { running: false, round: 1, index: 0, isRest: false, remainingSec: 30, endMs: 0, intervalId: null, lastBeepSec: null };
         function getCoreRestSec() { return Number(appState?.coreRestSec) || 10; }
         function stopCoreFlow() {
             coreState.running = false;
+            coreState.lastBeepSec = null;
             clearInterval(coreState.intervalId);
             coreState.intervalId = null;
         }
@@ -1199,6 +1200,7 @@
                 const isLastOverall = coreState.round >= maxRounds && coreState.index >= list.length - 1;
                 if (!isLastOverall) {
                     coreState.isRest = true;
+                    coreState.lastBeepSec = null;
                     coreState.remainingSec = restSec;
                     coreState.endMs = Date.now() + restSec * 1000;
                     renderCoreSection();
@@ -1207,6 +1209,7 @@
             }
 
             coreState.isRest = false;
+            coreState.lastBeepSec = null;
             if (coreState.index < list.length - 1) {
                 coreState.index++;
             } else if (coreState.round < maxRounds) {
@@ -1230,6 +1233,7 @@
             clearInterval(coreState.intervalId);
             coreState.intervalId = null;
             coreState.isRest = false;
+            coreState.lastBeepSec = null;
             const routine = appState.coreRoutine === 'B' ? 'B' : 'A';
             const list = WILDMAN_CORE[routine] || [];
             const maxRounds = Number(appState.coreRounds) || 1;
@@ -1252,13 +1256,21 @@
         }
         function tickCoreFlow() {
             const rem = (coreState.endMs - Date.now()) / 1000;
+            const wholeSec = Math.ceil(rem);
             if (rem <= 0) {
+                if (typeof playBeep === 'function') {
+                    playBeep(coreState.isRest ? 880 : 1046, 0.25);
+                }
                 advanceCoreStep();
                 return;
             }
+            if (wholeSec >= 1 && wholeSec <= 3 && coreState.lastBeepSec !== wholeSec && typeof playBeep === 'function') {
+                coreState.lastBeepSec = wholeSec;
+                playBeep(660, 0.12);
+            }
             coreState.remainingSec = rem;
             const clockEl = document.getElementById('core-player-clock');
-            if (clockEl) clockEl.textContent = formatClock(Math.ceil(rem));
+            if (clockEl) clockEl.textContent = formatClock(wholeSec);
         }
         function toggleCoreFlow() {
             startWorkoutTimerIfStopped();
@@ -1267,13 +1279,19 @@
                 renderCoreSection();
                 return;
             }
+            if (typeof _audioCtx !== 'undefined') {
+                try {
+                    if (!_audioCtx) _audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                    if (_audioCtx.state === 'suspended') _audioCtx.resume();
+                } catch (e) {}
+            }
             coreState.running = true;
+            coreState.lastBeepSec = null;
             coreState.endMs = Date.now() + Math.max(1, coreState.remainingSec) * 1000;
             clearInterval(coreState.intervalId);
             coreState.intervalId = setInterval(tickCoreFlow, 200);
             renderCoreSection();
         }
-
         function renderCoreSection() {
             const r = appState.coreRoutine === 'B' ? 'B' : 'A';
             const sec = Number(appState.coreSec) || 30;
