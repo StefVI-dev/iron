@@ -148,3 +148,2169 @@
                             <h2 id="training-day-title" class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white mt-1">Dag 1: Pull (Doel: 20)</h2>
                         </div>
                         <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                            <button type="button" onclick="goTrainingToday()" class="px-3 py-2 rounded-xl text-xs font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white transition">Vandaag</button>
+                            <button type="button" onclick="stepDay(-1)" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition">◀</button>
+                            <select id="select-cycle" onchange="changeCycle(Number(this.value))" class="px-3 py-2 rounded-xl text-sm font-semibold bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                                <option value="1">Testweek (C1 · Start &amp; Test)</option>
+                                <option value="2">Cyclus 2 (Opbouw · Actief)</option>
+                                <option value="3">Cyclus 3 (Opbouw)</option>
+                                <option value="4">Cyclus 4 (Opbouw)</option>
+                                <option value="5">Cyclus 5 (Piek)</option>
+                                <option value="6">Cyclus 6 (Deload 50%)</option>
+                            </select>
+                            <button type="button" onclick="stepDay(1)" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition">▶</button>
+                        </div>
+                    </div>
+
+                    <div id="day-selector-grid" class="grid grid-cols-5 gap-1.5 sm:gap-2"></div>
+
+                    <div id="extra-rest-banner" class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-teal-50/70 dark:bg-teal-950/30 border border-teal-200/70 dark:border-teal-900/50">
+                        <div class="text-xs text-teal-900 dark:text-teal-200">
+                            <span class="font-bold">Extra herstel nodig?</span>
+                            <span id="extra-rest-status-text" class="text-teal-700 dark:text-teal-300 sm:ml-1">Log een extra rustdag op je huidige datum.</span>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" id="btn-remove-extra-rest" onclick="removeExtraRestDayForCurrent()" class="hidden px-3 py-1.5 rounded-xl bg-rose-100 dark:bg-rose-900/40 hover:bg-rose-200 dark:hover:bg-rose-900/60 text-rose-700 dark:text-rose-300 text-xs font-bold transition">Verwijder rustdag</button>
+                            <button type="button" onclick="confirmAddExtraRestDay()" class="px-3 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold transition">+1 Rustdag</button>
+                        </div>
+                    </div>
+
+                    <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2.5">
+                        <div class="min-w-0">
+                            <div class="text-xs font-bold text-slate-700 dark:text-slate-200">Lichaamsgewicht</div>
+                            <div id="training-weight-status" class="text-[11px] text-slate-500 dark:text-slate-400 truncate">Laatst gemeten: 82,0 kg</div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <div class="relative w-24">
+                                <input id="training-weight-input" type="number" step="0.1" min="35" max="220" value="82.0" onkeydown="if(event.key==='Enter'){event.preventDefault();logBodyWeightFromTraining();}" class="w-full pl-3 pr-7 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-extrabold text-right">
+                                <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-bold text-slate-400">kg</span>
+                            </div>
+                            <button type="button" onclick="logBodyWeightFromTraining()" class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold transition">Opslaan</button>
+                        </div>
+                    </div>
+
+                    <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2.5">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span id="workout-timer-dot" class="w-2.5 h-2.5 rounded-full bg-slate-300 dark:bg-slate-600 shrink-0"></span>
+                            <div class="min-w-0">
+                                <div class="text-xs font-bold text-slate-700 dark:text-slate-200">Totale Workout-duur</div>
+                                <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate">Start automatisch bij Warm-up Flow</div>
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <span id="workout-timer-display" class="font-mono text-base font-black px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">00:00</span>
+                            <button type="button" id="workout-timer-toggle-btn" onclick="toggleWorkoutTimer()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition">Start</button>
+                            <button type="button" onclick="adjustWorkoutTimerMinutes(5)" class="px-2 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">+5m</button>
+                            <button type="button" onclick="resetWorkoutTimer()" class="px-2 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">Reset</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- DAG 5: RUSTDAG -->
+                <div id="rest-day-card" class="hidden bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 border border-sky-200 dark:border-sky-900/60 shadow-sm space-y-4">
+                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-sky-100 text-sky-800 dark:bg-sky-900/50 dark:text-sky-300">COMPLETE RUSTDAG</span>
+                    <h3 class="text-xl font-extrabold text-slate-900 dark:text-white">Dag 5: Herstel &amp; Supercompensatie</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <input id="rest-day-date" type="date" class="px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-semibold">
+                        <input id="rest-day-notes" type="text" placeholder="Herstelnotitie (optioneel)" class="sm:col-span-2 px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm">
+                    </div>
+                    <button type="button" onclick="saveRestDay()" class="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-sky-600 to-teal-600 text-white font-extrabold text-sm sm:text-base shadow-lg transition">
+                        Rustdag Afvinken &amp; Volgende Cyclus
+                    </button>
+                </div>
+
+                <!-- TRAININGSFASES DAG 1-4 -->
+                <div id="training-phases-wrapper" class="space-y-5">
+
+                    <!-- FASE 1: WARM-UP FLOW -->
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+                        <button type="button" onclick="toggleAccordion('warmup-body', 'warmup-chevron')" class="w-full px-4 sm:px-5 py-4 flex items-center justify-between text-left hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
+                            <div class="flex items-center gap-3">
+                                <div class="w-9 h-9 rounded-xl bg-amber-100 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400 flex items-center justify-center font-extrabold text-sm">1</div>
+                                <div>
+                                    <h3 class="text-base font-bold text-slate-900 dark:text-white">Warm-up Flow &amp; Opwarmsets</h3>
+                                    <p class="text-xs text-slate-500 dark:text-slate-400"><span id="warmup-progress-text">0/30 afgevinkt</span> · <span id="warmup-total-duration-label">10:40</span></p>
+                                </div>
+                            </div>
+                            <span id="warmup-chevron" class="text-slate-400">▼</span>
+                        </button>
+                        <div id="warmup-body" class="px-4 sm:px-5 pb-5 border-t border-slate-100 dark:border-slate-800 pt-4 space-y-4">
+                            <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/70 space-y-3">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <div class="inline-flex p-1 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                                        <button type="button" onclick="setWarmupMode('full')" id="wu-mode-full" class="px-3 py-1 rounded-lg text-xs font-extrabold bg-amber-500 text-white transition">Volledig (30)</button>
+                                        <button type="button" onclick="setWarmupMode('compact')" id="wu-mode-compact" class="px-3 py-1 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 transition">Compact (24)</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="p-4 rounded-2xl bg-slate-900 text-white space-y-3 border border-slate-700/80">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span id="wu-player-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-500/20 text-amber-300">Stap 1 / 30</span>
+                                    <span id="wu-player-remaining" class="text-[11px] font-semibold text-slate-400">Resterend: 10:40</span>
+                                </div>
+                                <div class="flex items-center justify-between gap-3">
+                                    <div class="min-w-0">
+                                        <div id="wu-player-title" class="text-lg font-extrabold truncate">Crawl</div>
+                                        <div id="wu-player-cue" class="text-xs text-slate-300 mt-0.5">Rustig tempo.</div>
+                                        <div id="wu-player-next" class="text-[11px] text-amber-300/90 mt-1">Hierna: Neck circles — Links</div>
+                                    </div>
+                                    <div id="wu-player-clock" class="font-mono text-3xl sm:text-4xl font-black text-amber-400 shrink-0 tabular-nums">01:00</div>
+                                </div>
+                                <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                                    <div id="warmup-progress-bar" class="h-full bg-amber-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+                                </div>
+                                <div class="grid grid-cols-4 gap-2">
+                                    <button type="button" id="wu-start-btn" onclick="toggleWarmupFlow()" class="col-span-2 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs sm:text-sm transition">Start Warm-up Flow</button>
+                                    <button type="button" onclick="skipWarmupStep()" class="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs transition">Volgende</button>
+                                    <button type="button" onclick="resetWarmupFlow()" class="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs transition">Reset</button>
+                                </div>
+                            </div>
+
+                            <div id="warmup-list" class="space-y-2 max-h-72 overflow-y-auto"></div>
+
+                            <div class="p-3.5 rounded-xl bg-amber-50/60 dark:bg-amber-950/20 border border-amber-200/80 dark:border-amber-900/50 space-y-2.5">
+                                <div class="text-xs font-extrabold text-amber-900 dark:text-amber-200">2 Lichte Opwarmsets</div>
+                                <div id="warmup-sets-container" class="space-y-2"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- FASE 2: OG SKILLS -->
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+                        <button type="button" onclick="toggleAccordion('skill-body', 'skill-chevron')" class="w-full px-4 sm:px-5 py-4 flex items-center justify-between text-left hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
+                            <div class="flex items-center gap-3">
+                                <div class="w-9 h-9 rounded-xl bg-indigo-100 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 flex items-center justify-center font-extrabold text-sm">2</div>
+                                <div>
+                                    <h3 class="text-base font-bold text-slate-900 dark:text-white">OG Skill-blok</h3>
+                                    <p class="text-xs text-slate-500 dark:text-slate-400">Focus vandaag</p>
+                                </div>
+                            </div>
+                            <span id="skill-chevron" class="text-slate-400">▼</span>
+                        </button>
+                        <div id="skill-body" class="px-4 sm:px-5 pb-5 border-t border-slate-100 dark:border-slate-800 pt-4 space-y-3">
+                            <div id="session-skills-container" class="space-y-3"></div>
+                        </div>
+                    </div>
+
+                    <!-- FASE 3: KRACHTBLOK -->
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl border-2 border-emerald-500/30 dark:border-emerald-500/25 shadow-sm overflow-hidden">
+                        <div class="px-4 sm:px-5 py-4 bg-gradient-to-r from-emerald-50/80 to-teal-50/40 dark:from-emerald-950/30 dark:to-slate-900 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-3">
+                                <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-extrabold text-sm">3</div>
+                                <div>
+                                    <h3 class="text-base font-bold text-slate-900 dark:text-white">Krachtblok</h3>
+                                    <p class="text-xs text-slate-600 dark:text-slate-400" id="strength-day-subtitle">Set-per-set</p>
+                                </div>
+                            </div>
+                            <button type="button" onclick="openRestTimer(120)" class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold">Rust Timer</button>
+                        </div>
+                        <div class="p-4 sm:p-5 space-y-4">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div class="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-slate-800">
+                                    <button type="button" id="strength-mode-single" onclick="setStrengthMode('single')" class="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-emerald-600 text-white transition">Enkele Oefening</button>
+                                    <button type="button" id="strength-mode-multi" onclick="setStrengthMode('multi')" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 transition">Meerdere Oefeningen / Circuit</button>
+                                </div>
+                                <button type="button" onclick="openAddCustomExercisePrompt()" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold transition">+ Eigen Oefening</button>
+                            </div>
+
+                            <div id="strength-single-panel" class="space-y-4">
+                                <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                                    <div class="sm:col-span-6">
+                                        <label for="exercise-select" class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Oefening</label>
+                                        <select id="exercise-select" onchange="onExerciseChange(this.value)" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold"></select>
+                                    </div>
+                                    <div class="sm:col-span-3">
+                                        <label for="input-bw-percent" class="block text-[11px] font-bold uppercase text-slate-400 mb-1">% LG</label>
+                                        <input id="input-bw-percent" type="number" min="0" max="100" value="100" oninput="onBwPercentChange(this.value)" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold text-center">
+                                    </div>
+                                    <div class="sm:col-span-3">
+                                        <label for="input-emom-interval" class="block text-[11px] font-bold uppercase text-slate-400 mb-1">EMOM</label>
+                                        <select id="input-emom-interval" onchange="onEmomIntervalChange(this.value)" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold">
+                                            <option value="0">Geen</option>
+                                            <option value="60">60s</option>
+                                            <option value="90">90s</option>
+                                            <option value="120">2m</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div class="flex items-center justify-between">
+                                    <span class="text-xs font-extrabold uppercase text-slate-500">Werksets</span>
+                                    <button type="button" onclick="addStrengthSetRow()" class="px-3 py-1.5 rounded-xl bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-300 text-xs font-extrabold">+ Set</button>
+                                </div>
+                                <div id="strength-sets-container" class="space-y-2"></div>
+                            </div>
+
+                            <div id="strength-multi-panel" class="hidden space-y-3">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <div class="text-xs text-slate-500 dark:text-slate-400">Combineer verschillende soorten oefeningen (bijv. Pull-ups + Ring Rows + KB Swings) in één krachtblok.</div>
+                                    <button type="button" onclick="addMultiExerciseBlock()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold">+ Oefening toevoegen</button>
+                                </div>
+                                <div id="multi-exercises-container" class="space-y-3"></div>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                <input id="input-workout-date" type="date" onchange="onWorkoutDateChange(this.value)" class="px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-semibold">
+                                <input id="input-notes" type="text" placeholder="Notitie" oninput="onNotesInput(this.value)" class="sm:col-span-2 px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm">
+                            </div>
+
+                            <div class="p-4 rounded-2xl bg-slate-900 text-white flex items-center justify-between">
+                                <div>
+                                    <div class="text-[11px] uppercase text-slate-400">Live Sessie-Tonnage</div>
+                                    <div class="text-2xl font-black text-emerald-400"><span id="live-tonnage-kg">0</span> kg</div>
+                                </div>
+                                <div class="text-right text-xs text-slate-300">
+                                    <div>Sets: <strong id="live-filled-sets">0</strong> · Reps: <strong id="live-total-reps">0</strong></div>
+                                    <div>LG-basis: <strong id="live-bw-load">0 kg</strong></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- FASE 4: MARK WILDMAN CORE FLOW (100% LICHAAMSGEWICHT) -->
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+                        <button type="button" onclick="toggleAccordion('core-body', 'core-chevron')" class="w-full px-4 sm:px-5 py-4 flex items-center justify-between text-left hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
+                            <div class="flex items-center gap-3">
+                                <div class="w-9 h-9 rounded-xl bg-teal-100 dark:bg-teal-900/30 text-teal-600 dark:text-teal-400 flex items-center justify-center font-extrabold text-sm">4</div>
+                                <div>
+                                    <h3 class="text-base font-bold text-slate-900 dark:text-white">Mark Wildman Core Flow</h3>
+                                    <p class="text-xs text-slate-500 dark:text-slate-400">360° bracing · 100% lichaamsgewicht · <span id="core-routine-label">Routine A</span></p>
+                                </div>
+                            </div>
+                            <span id="core-chevron" class="text-slate-400">▼</span>
+                        </button>
+                        <div id="core-body" class="px-4 sm:px-5 pb-5 border-t border-slate-100 dark:border-slate-800 pt-4 space-y-3">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div class="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-slate-800">
+                                    <button type="button" id="core-btn-a" onclick="setCoreRoutine('A')" class="px-3 py-1 rounded-lg text-xs font-extrabold bg-teal-600 text-white">Routine A (Statisch)</button>
+                                    <button type="button" id="core-btn-b" onclick="setCoreRoutine('B')" class="px-3 py-1 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300">Routine B (Dynamisch)</button>
+                                </div>
+                                <div class="flex flex-wrap items-center gap-1.5 text-xs">
+                                    <button type="button" onclick="setCoreSec(20)" class="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 font-bold">20s</button>
+                                    <button type="button" onclick="setCoreSec(30)" class="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 font-bold">30s</button>
+                                    <button type="button" onclick="setCoreSec(45)" class="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 font-bold">45s</button>
+                                    <button type="button" onclick="setCoreSec(60)" class="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 font-bold">60s</button>
+                                    <div class="inline-flex p-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 ml-1">
+                                        <button type="button" id="core-rounds-1" onclick="setCoreRounds(1)" class="px-2 py-1 rounded-lg text-[11px] font-extrabold bg-teal-600 text-white">1R</button>
+                                        <button type="button" id="core-rounds-2" onclick="setCoreRounds(2)" class="px-2 py-1 rounded-lg text-[11px] font-bold text-slate-600 dark:text-slate-300">2R</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Handsfree Core Circuit Timer -->
+                            <div class="p-4 rounded-2xl bg-slate-900 text-white space-y-3 border border-teal-500/30">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span id="core-player-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-teal-500/20 text-teal-300">Ronde 1/1 · Stap 1/8</span>
+                                    <span id="core-player-remaining" class="text-[11px] font-semibold text-slate-400">Wissel: 10s</span>
+                                </div>
+                                <div class="flex items-center justify-between gap-3">
+                                    <div class="min-w-0">
+                                        <div id="core-player-title" class="text-lg font-extrabold truncate">Hollow Body Hold</div>
+                                        <div id="core-player-next" class="text-[11px] text-teal-300/90 mt-0.5">Hierna: Side Plank — Links</div>
+                                    </div>
+                                    <div id="core-player-clock" class="font-mono text-3xl sm:text-4xl font-black text-teal-400 shrink-0 tabular-nums">00:30</div>
+                                </div>
+                                <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                                    <div id="core-progress-bar" class="h-full bg-teal-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+                                </div>
+                                <div class="grid grid-cols-4 gap-2">
+                                    <button type="button" id="core-start-btn" onclick="toggleCoreFlow()" class="col-span-2 py-2.5 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-extrabold text-xs sm:text-sm transition">Start Core Flow</button>
+                                    <button type="button" onclick="skipCoreStep()" class="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs transition">Volgende</button>
+                                    <button type="button" onclick="resetCoreFlow()" class="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs transition">Reset</button>
+                                </div>
+                            </div>
+
+                            <div id="core-flow-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+                        </div>
+                    </div>
+
+                    <!-- FASE 5 & 6: OPTIONELE REHAB & COOLDOWN (STANDAARD INGEKLAPT) -->
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+                        <button type="button" onclick="toggleAccordion('rehab-body', 'rehab-chevron')" class="w-full px-4 sm:px-5 py-4 flex items-center justify-between text-left hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
+                            <div class="flex items-center gap-3">
+                                <div class="w-9 h-9 rounded-xl bg-sky-100 dark:bg-sky-900/30 text-sky-600 dark:text-sky-400 flex items-center justify-center font-extrabold text-sm">5–6</div>
+                                <div>
+                                    <h3 class="text-base font-bold text-slate-900 dark:text-white">Extra Rehab &amp; Cooldown (Optioneel)</h3>
+                                    <p class="text-xs text-slate-500 dark:text-slate-400">Linkerheup · Nek · 4-7-8 Ademhaling</p>
+                                </div>
+                            </div>
+                            <span id="rehab-chevron" class="text-slate-400" style="transform: rotate(-90deg);">▼</span>
+                        </button>
+                        <div id="rehab-body" class="hidden px-4 sm:px-5 pb-5 border-t border-slate-100 dark:border-slate-800 pt-4 space-y-3 text-xs">
+                            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 space-y-1">
+                                <div class="font-extrabold">Fase 5 — Rehab &amp; Isolatie</div>
+                                <p class="text-slate-600 dark:text-slate-300">90/90 heupmobiliteit (links eerst), banded clamshells, nek-isometrie op D1/D3.</p>
+                            </div>
+                            <div class="p-3 rounded-xl bg-sky-50/70 dark:bg-sky-950/30 flex items-center justify-between gap-2">
+                                <div>
+                                    <div class="font-extrabold">Fase 6 — 4-7-8 Ademhaling</div>
+                                    <p class="text-slate-600 dark:text-slate-300">4s in · 7s vasthouden · 8s rustig uitademen.</p>
+                                </div>
+                                <button type="button" onclick="openRestTimer(120)" class="px-3 py-2 rounded-xl bg-sky-600 text-white font-bold shrink-0">⏱️ Start 2 min</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="button" onclick="saveCurrentWorkout()" class="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-extrabold text-base shadow-lg transition">
+                        Training Opslaan &amp; Afronden
+                    </button>
+                </div>
+            </section>
+
+            <!-- TAB 2: KALENDER -->
+            <section id="tab-calendar" class="tab-section hidden space-y-5">
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h2 id="calendar-month-title" class="text-xl font-extrabold capitalize">Maand</h2>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">Continuïteit sinds <strong id="calendar-start-date">26 sep 2026</strong> · <span id="calendar-session-count">0</span> gelogde dagen</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <button type="button" onclick="changeCalendarMonth(-1)" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition">◀</button>
+                            <button type="button" onclick="goCalendarToday()" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition">Vandaag</button>
+                            <button type="button" onclick="changeCalendarMonth(1)" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition">▶</button>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-3 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                        <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-emerald-500"></span> Krachttraining</span>
+                        <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-sky-400"></span> Rustdag (D5 / Extra)</span>
+                        <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded border border-emerald-500 ring-2 ring-emerald-500/40"></span> Geselecteerde dag</span>
+                    </div>
+                    <div class="grid grid-cols-7 gap-1 text-center text-[11px] font-bold uppercase text-slate-400">
+                        <div>Ma</div><div>Di</div><div>Wo</div><div>Do</div><div>Vr</div><div>Za</div><div>Zo</div>
+                    </div>
+                    <div id="calendar-grid" class="grid grid-cols-7 gap-1 sm:gap-1.5"></div>
+                </div>
+                <div id="calendar-day-detail" class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3"></div>
+            </section>
+
+            <!-- TAB 3: 6-CYCLI -->
+            <section id="tab-block" class="tab-section hidden space-y-5">
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+                    <h2 class="text-lg font-extrabold">Blok <span id="block-overview-num">1</span> · 6-Cycli</h2>
+                    <div id="cycles-roadmap-list" class="space-y-2"></div>
+                </div>
+            </section>
+
+            <!-- TAB 4: SKILLS -->
+            <section id="tab-skills" class="tab-section hidden space-y-5">
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h2 class="text-xl font-extrabold">OG Skills (Max 2)</h2>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">Volledige Overcoming Gravity-bibliotheek · vink stappen af zodra je de OG-standaard haalt.</p>
+                        </div>
+                        <span id="skills-count-badge" class="px-3 py-1 rounded-xl text-xs font-extrabold bg-indigo-100 text-indigo-800 dark:bg-indigo-900/40 dark:text-indigo-300">2 / 2 actief</span>
+                    </div>
+                    <div id="skills-library-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+                </div>
+            </section>
+
+            <!-- TAB 4B: PROGRESSIES -->
+            <section id="tab-progressions" class="tab-section hidden space-y-5">
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h2 class="text-xl font-extrabold">Progressies &amp; Stappenplan</h2>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">OG-standaard per stap (bijv. 3×8–12 reps of 15–30s hold): vink de criteria af om het volgende niveau te ontgrendelen.</p>
+                        </div>
+                        <button type="button" onclick="switchTab('training')" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">Naar Training</button>
+                    </div>
+                    <div id="progressions-list" class="space-y-3"></div>
+                </div>
+            </section>
+
+            <!-- TAB 5: TONNAGE & GEWICHT -->
+            <section id="tab-stats" class="tab-section hidden space-y-5">
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800">
+                        <div class="text-[11px] font-bold uppercase text-slate-400">Totale Tonnage</div>
+                        <div id="stat-total-tonnage" class="text-xl font-black text-emerald-600 mt-1">0 kg</div>
+                    </div>
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800">
+                        <div class="text-[11px] font-bold uppercase text-slate-400">Sessies</div>
+                        <div id="stat-total-sessions" class="text-xl font-black mt-1">0</div>
+                    </div>
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 col-span-2 sm:col-span-1">
+                        <div class="text-[11px] font-bold uppercase text-slate-400">Gewicht</div>
+                        <div id="stat-current-weight" class="text-xl font-black text-sky-600 mt-1">82,0 kg</div>
+                    </div>
+                </div>
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h3 class="text-base font-extrabold">365-Dagen Consistentie</h3>
+                        <span id="heatmap-summary" class="text-xs font-bold text-emerald-600">0 actieve dagen</span>
+                    </div>
+                    <div class="overflow-x-auto pb-1">
+                        <div id="consistency-heatmap" class="grid grid-flow-col grid-rows-7 gap-1 min-w-[560px]"></div>
+                    </div>
+                </div>
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 space-y-3">
+                    <h3 class="text-base font-extrabold">Gewichtslog</h3>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <input id="stats-weight-date" type="date" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-semibold">
+                        <input id="stats-weight-input" type="number" step="0.1" min="35" max="220" placeholder="82.0" class="w-28 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold text-right">
+                        <button type="button" onclick="logBodyWeightFromStats()" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold">Bewaar gewicht</button>
+                    </div>
+                    <div id="weight-history-list" class="space-y-1.5 pt-1"></div>
+                </div>
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 space-y-3">
+                    <h3 class="text-base font-extrabold">Back-up &amp; Sync</h3>
+                    <div class="flex flex-wrap gap-2.5">
+                        <button type="button" onclick="exportBackupJSON()" class="px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-emerald-600 text-white text-xs font-bold">Exporteer .json</button>
+                        <label class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold cursor-pointer">
+                            Importeer .json
+                            <input type="file" accept=".json" onchange="importBackupJSON(event)" class="hidden">
+                        </label>
+                    </div>
+                    <div class="mt-3 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/70 space-y-2.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-xs font-extrabold text-slate-800 dark:text-slate-100">Cross-Device Google Drive Sync (GitHub Pages)</span>
+                            <span id="remote-sync-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300">Niet ingesteld</span>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <input id="sync-endpoint-input" type="url" placeholder="Apps Script Web App URL (.../exec)" class="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-medium">
+                            <input id="sync-secret-input" type="password" placeholder="SYNC_SECRET token (optioneel)" class="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-medium">
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button type="button" onclick="saveSyncConfig()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Opslaan &amp; Syncen</button>
+                            <button type="button" onclick="pullStateFromGoogleDrive(true)" class="px-3 py-1.5 rounded-xl bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-xs font-bold">Nu ophalen</button>
+                            <button type="button" onclick="clearSyncConfig()" class="px-3 py-1.5 rounded-xl bg-rose-100 dark:bg-rose-900/40 text-rose-700 dark:text-rose-300 text-xs font-bold">Wis op dit toestel</button>
+                        </div>
+                    </div>
+                    <div id="workout-history-list" class="space-y-2 pt-2"></div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Mobiele Onderste Navigatiebalk -->
+    <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 grid grid-cols-6 px-1 py-1.5" aria-label="Mobiele navigatie">
+        <button type="button" onclick="switchTab('training')" data-tab="training" class="mobile-nav-btn py-1.5 rounded-xl text-[10px] font-semibold">Training</button>
+        <button type="button" onclick="switchTab('calendar')" data-tab="calendar" class="mobile-nav-btn py-1.5 rounded-xl text-[10px] font-semibold">Kalender</button>
+        <button type="button" onclick="switchTab('block')" data-tab="block" class="mobile-nav-btn py-1.5 rounded-xl text-[10px] font-semibold">Cycli</button>
+        <button type="button" onclick="switchTab('skills')" data-tab="skills" class="mobile-nav-btn py-1.5 rounded-xl text-[10px] font-semibold">Skills</button>
+        <button type="button" onclick="switchTab('progressions')" data-tab="progressions" class="mobile-nav-btn py-1.5 rounded-xl text-[10px] font-semibold">Steps</button>
+        <button type="button" onclick="switchTab('stats')" data-tab="stats" class="mobile-nav-btn py-1.5 rounded-xl text-[10px] font-semibold">Stats</button>
+    </nav>
+
+    <!-- Zwevende Rust Timer -->
+    <div id="floating-rest-timer" class="fixed bottom-16 md:bottom-5 right-4 z-40">
+        <button type="button" id="timer-minimized-pill" onclick="toggleTimerPanel(true)" class="flex items-center gap-2 px-4 py-2.5 rounded-full bg-slate-900 text-white shadow-xl border border-slate-700 text-xs font-extrabold">
+            <span>Rust</span>
+            <span id="pill-time-display" class="font-mono text-emerald-400">02:00</span>
+        </button>
+        <div id="timer-expanded-panel" class="hidden w-64 p-4 rounded-2xl bg-slate-900 text-white shadow-2xl border border-slate-700 space-y-3">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-extrabold uppercase tracking-wider text-slate-400">Rust Timer</span>
+                <button type="button" onclick="toggleTimerPanel(false)" class="text-xs font-bold text-slate-400 hover:text-white">Sluit</button>
+            </div>
+            <div id="timer-display" class="font-mono text-3xl font-black text-center text-emerald-400 tabular-nums">02:00</div>
+            <div class="grid grid-cols-2 gap-2">
+                <button type="button" id="timer-start-btn" onclick="toggleTimerRun()" class="py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-extrabold">Start</button>
+                <button type="button" onclick="resetTimer()" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold">Reset</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Globale configuratie & opslagsleutels
+        const STORAGE_KEY = 'iron_gravity_tracker_state_v1';
+        const SYNC_CONFIG_KEY = 'iron_gravity_sync_config_v1';
+        const PROGRAM_START_DATE = '2026-09-26';
+        const ANCHOR_DATE = '2026-12-27';
+        const ANCHOR_BLOCK = 1;
+        const ANCHOR_CYCLE = 2;
+        const ANCHOR_DAY = 2;
+        const TODAY_ANCHOR_CYCLE = ANCHOR_CYCLE;
+        const TODAY_ANCHOR_DAY = ANCHOR_DAY;
+        const CYCLE_DAYS = 5;
+        const CYCLES_PER_BLOCK = 6;
+        const CYCLE_SPAN_DAYS = CYCLE_DAYS * CYCLES_PER_BLOCK;
+
+        function loadSyncConfig() {
+            try {
+                const raw = localStorage.getItem(SYNC_CONFIG_KEY);
+                if (!raw) return { url: '', token: '' };
+                const parsed = JSON.parse(raw);
+                return { url: String(parsed.url || '').trim(), token: String(parsed.token || '').trim() };
+            } catch (e) {
+                return { url: '', token: '' };
+            }
+        }
+
+        function saveSyncConfig() {
+            const url = (document.getElementById('sync-endpoint-input')?.value || '').trim();
+            const token = (document.getElementById('sync-secret-input')?.value || '').trim();
+            try {
+                localStorage.setItem(SYNC_CONFIG_KEY, JSON.stringify({ url, token }));
+            } catch (e) {}
+            renderSyncConfigUI();
+            if (url) {
+                showToast('Sync-koppeling opgeslagen op dit toestel', 'success');
+                pullStateFromGoogleDrive(true);
+            } else {
+                showToast('Sync-URL gewist (alleen lokaal actief)', 'info');
+            }
+        }
+
+        function clearSyncConfig() {
+            try { localStorage.removeItem(SYNC_CONFIG_KEY); } catch (e) {}
+            renderSyncConfigUI();
+            updateSyncStatusUI('Lokaal opgeslagen');
+            showToast('Sync-instellingen gewist op dit toestel', 'info');
+        }
+
+        function renderSyncConfigUI() {
+            const cfg = loadSyncConfig();
+            const urlEl = document.getElementById('sync-endpoint-input');
+            const tokEl = document.getElementById('sync-secret-input');
+            const badge = document.getElementById('remote-sync-badge');
+            if (urlEl) urlEl.value = cfg.url;
+            if (tokEl) tokEl.value = cfg.token;
+            if (badge) {
+                if (isAppsScriptEnv()) {
+                    badge.textContent = 'Apps Script actief';
+                    badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300';
+                } else if (cfg.url) {
+                    badge.textContent = 'Drive API actief';
+                    badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300';
+                } else {
+                    badge.textContent = 'Alleen lokaal';
+                    badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300';
+                }
+            }
+        }
+
+        function isAppsScriptEnv() {
+            return typeof google !== 'undefined' &&
+                google.script &&
+                typeof google.script.run === 'object';
+        }
+
+        function isRemoteSyncEnabled() {
+            return isAppsScriptEnv() || Boolean(loadSyncConfig().url);
+        }
+
+        let appState = null;
+        let currentTab = 'training';
+        let driveSyncTimeout = null;
+        let lastDrivePullMs = 0;
+
+        const nowInit = new Date();
+        let calYear = nowInit.getFullYear();
+        let calMonth = nowInit.getMonth();
+
+        function getTodayISO() {
+            const d = new Date();
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+
+        let calSelectedDate = getTodayISO();
+
+        function escapeHtml(val) {
+            return String(val ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function formatClock(totalSec) {
+            const s = Math.max(0, Math.floor(Number(totalSec) || 0));
+            const mins = Math.floor(s / 60);
+            const secs = s % 60;
+            return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        }
+
+        function formatKg(val, decimals = 1) {
+            const num = Number(val) || 0;
+            return num.toFixed(decimals).replace('.', ',');
+        }
+
+        function formatNLDate(iso) {
+            if (!iso) return '';
+            const parts = String(iso).slice(0, 10).split('-');
+            if (parts.length !== 3) return String(iso);
+            const dt = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+            return dt.toLocaleDateString('nl-BE', { day: 'numeric', month: 'short', year: 'numeric' });
+        }
+
+        function toIsoDate(val) {
+            if (!val) return '';
+            const s = String(val).trim();
+            const m = s.match(/^(\d{4}-\d{2}-\d{2})/);
+            if (m) return m[1];
+            const dt = new Date(s);
+            if (Number.isNaN(dt.getTime())) return '';
+            return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+        }
+
+        function parseIsoUtcDay(iso) {
+            const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+            if (!m) return null;
+            return Math.floor(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])) / 86400000);
+        }
+
+        function formatUtcDayIso(dayNum) {
+            const dt = new Date(Number(dayNum) * 86400000);
+            return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}-${String(dt.getUTCDate()).padStart(2, '0')}`;
+        }
+
+        function getSessionKey(block, cycle, day) {
+            return `b${Number(block) || 1}_c${Number(cycle) || 1}_d${Number(day) || 1}`;
+        }
+
+        // Catalogi voor Warm-up, Mark Wildman Core Flow, OG Skills, Progressies & Krachtoefeningen
+        const WARMUP_STEPS = Array.from({ length: 30 }, (_, i) => {
+            const n = i + 1;
+            if (n === 1) return { id: 'wu_1', title: 'Crawl (Bear / Baby Crawl)', cue: 'Rustig tempo, heupen laag.', isCrawl: true };
+            const labels = [
+                'Neck circles — Links', 'Neck circles — Rechts',
+                'Wrist circles — Inward', 'Wrist circles — Outward',
+                'Wrist circles — Links', 'Wrist circles — Rechts',
+                'Wrist stretch — Dynamisch', 'Elbow circles — Inward', 'Elbow circles — Outward',
+                'Scapula protraction / depression', 'Scapula circles — Hands touching',
+                'Shoulder extensions', 'Shoulder stretch — Links', 'Shoulder stretch — Rechts',
+                'Single leg kneel rocking — Links', 'Standing split front pulse — Links',
+                'Single leg kneel rocking — Rechts', 'Standing split front pulse — Rechts',
+                'Quadruped hip circles — Links in', 'Quadruped hip circles — Links uit',
+                'Quadruped hip circles — Rechts in', 'Quadruped hip circles — Rechts uit',
+                'Cat / Cow', 'Ankle stretch',
+                'Hamstring stretch — Links', 'Hamstring stretch — Rechts',
+                'Shin circles — Inward', 'Shin circles — Outward', 'Toe / Heel raises'
+            ];
+            return {
+                id: `wu_${n}`,
+                title: labels[n - 2] || `Stap ${n}`,
+                cue: 'Gecontroleerde bewegingsuitslag zonder pijn.',
+                isCrawl: false
+            };
+        });
+
+        const WILDMAN_CORE = {
+            A: [
+                'Hollow Body Hold',
+                'Side Plank — Links',
+                'Side Plank — Rechts',
+                'Bird Dog Hold — Links/Rechts',
+                'Bird Dog Hold — Rechts/Links',
+                'Arch Body Hold (Superman)',
+                'Dead Bug Press — Links',
+                'Dead Bug Press — Rechts'
+            ],
+            B: [
+                'Dead Bug (traag)',
+                'Side Plank Hip Dips — Links',
+                'Side Plank Hip Dips — Rechts',
+                'Thread the Needle — Links',
+                'Thread the Needle — Rechts',
+                'Bent-Knee Windshield Wipers',
+                'Bear Plank Shoulder Taps',
+                'Glute Bridge March'
+            ]
+        };
+
+        const OG_SKILLS_LIBRARY = [
+            { id: 'handstand', name: 'Handstand (Wall / Chest-to-Wall)', category: 'Balance', goal: '60s vrije balans', cue: 'Ribben omlaag, actieve schouders, lichte vingerdruk.', steps: ['Buikplank op vloer', 'Pike hold', 'Chest-to-wall', 'Hiel-pull', 'Vrije balans'], standards: ['3×30s hold', '3×30s hold', '3×30–45s hold', '3×15–20s hold', '3×30–60s hold'] },
+            { id: 'lsit', name: 'L-Sit (Floor / Parallettes)', category: 'Compression', goal: '30s strakke L-sit', cue: 'Schouders omlaag, benen gestrekt, tenen gepoint.', steps: ['Tuck support', 'One-leg tuck', 'Compressie-sit', 'Tucked L-sit', 'Volledige L-sit'], standards: ['3×20–30s hold', '3×15–25s hold', '3×20–30s hold', '3×15–30s hold', '3×15–30s hold'] },
+            { id: 'crow', name: 'Crow / Frog Stand', category: 'Balance', goal: '30s gecontroleerde crow', cue: 'Knieën hoog op de triceps, blik net voor de handen.', steps: ['Frog stand', 'Squat balance', 'Tip-toe crow', 'Volledige crow', 'Crane'], standards: ['3×20–30s hold', '3×20s hold', '3×15–25s hold', '3×20–30s hold', '3×15–20s hold'] },
+            { id: 'support_hold', name: 'Ring Support Hold', category: 'Rings', goal: '30s RTO support', cue: 'Ringen licht uitgedraaid (RTO), romp strak.', steps: ['Parallel support', 'Neutral rings', 'RTO 15s', 'RTO 30s', 'RTO L-support'], standards: ['3×30s hold', '3×30s hold', '3×15–20s RTO', '3×30s RTO', '3×15–20s hold'] },
+            { id: 'skin_the_cat', name: 'Skin the Cat / German Hang', category: 'Mobility', goal: '3×5 gecontroleerde reps', cue: 'Rustige excentriek, schouders pijnvrij houden.', steps: ['Tuck hang', 'Tuck inversion', 'German hang (kort)', 'Volledige Skin the Cat', 'Straight-body German Hang'], standards: ['3×20s hang', '3×5 reps', '3×10–15s hold', '3×5–8 reps', '3×15–20s hold'] },
+            { id: 'back_lever', name: 'Back Lever', category: 'Lever', goal: '15s strakke back lever', cue: 'Schouders in retractie/depressie, heupen gestrekt.', steps: ['German hang prep', 'Tuck back lever', 'Adv tuck back lever', 'One-leg back lever', 'Full back lever'], standards: ['3×15s prep', '3×15–30s hold', '3×15–25s hold', '3×10–20s hold', '3×10–15s hold'] },
+            { id: 'front_lever', name: 'Front Lever', category: 'Lever', goal: '15s horizontale front lever', cue: 'Lats actief omlaag, bekken gekanteld.', steps: ['Tuck front lever', 'Adv tuck front lever', 'One-leg front lever', 'Straddle front lever', 'Full front lever'], standards: ['3×15–30s hold', '3×15–25s hold', '3×10–20s hold', '3×10–15s hold', '3×10–15s hold'] },
+            { id: 'elbow_lever', name: 'Elbow Lever', category: 'Balance', goal: '20s elbow lever', cue: 'Elleboogsteun net naast de navel, gewicht naar voren.', steps: ['Hands-back plank', 'Tuck elbow lever', 'One-leg elbow lever', 'Straddle elbow lever', 'Full elbow lever'], standards: ['3×20–30s hold', '3×15–25s hold', '3×15–20s hold', '3×15–20s hold', '3×15–20s hold'] },
+            { id: 'vsit', name: 'V-Sit', category: 'Compression', goal: '15s 45°+ V-sit', cue: 'Maximale heupflexie en actieve triceps.', steps: ['Strakke L-sit', 'L-sit met lichte lift', '45° V-sit', '60° V-sit', '90° V-sit'], standards: ['3×20–30s hold', '3×15–20s hold', '3×10–15s hold', '3×10–15s hold', '3×8–12s hold'] },
+            { id: 'hspu', name: 'Handstand Push-up (Wall / Free)', category: 'Push', goal: '3×8 strikte HSPU', cue: 'Ellebooghoek gecontroleerd, hoofd net naast de lijn.', steps: ['Pike push-up', 'Elevated pike push-up', 'Wall HSPU excentriek', 'Wall HSPU', 'Chest-to-wall HSPU'], standards: ['3×8–12 reps', '3×8–12 reps', '3×5–8 reps (3-5s)', '3×5–10 reps', '3×5–8 reps'] },
+            { id: 'muscle_up', name: 'Muscle-up (Bar / Rings)', category: 'Pull/Push', goal: '3×3 strakke transitie', cue: 'Hoge pull naar borst/ribben, snelle voorwaartse transitie.', steps: ['Chest-to-bar pull-ups', 'Explosive pull-ups', 'Banded / jumping transition', 'Strict bar muscle-up', 'Ring muscle-up'], standards: ['3×8–12 reps', '3×5–8 reps', '3×5 reps', '3×3–5 reps', '3×3–5 reps'] },
+            { id: 'dragon_flag', name: 'Dragon Flag', category: 'Core', goal: '3×6 gecontroleerde reps', cue: 'Enkel lijn van schouders tot tenen, geen heupknik.', steps: ['Tuck dragon flag', 'One-leg dragon flag', 'Negatives (5s)', 'Straddle dragon flag', 'Full dragon flag'], standards: ['3×8–12 reps', '3×6–10 reps', '3×5 reps (5s)', '3×5–8 reps', '3×5–8 reps'] }
+        ];
+
+        const PROGRESSION_TRACKS = [
+            { id: 'push', title: 'Push-up Progressie', levels: ['Incline', 'Clean 20', 'Clean 35', 'Clean 50', 'Ring / Deficit'], standards: ['3×12–15 reps', '3×15–20 reps', '3×10–15/set', '1×50 clean / 8×6', '3×8–12 reps'] },
+            { id: 'pull', title: 'Pull-up Progressie', levels: ['Negatives', 'Band / Rows', 'Strict 10', 'Strict 15', 'Strict 20'], standards: ['3×5–8 (5s)', '3×8–12 reps', '3×8–10 reps', '3×10–12 reps', '8×3–5 / 1×20'] },
+            { id: 'hinge', title: 'Hinge / Deadlift', levels: ['RDL licht', 'Trap/Barbell 1xBW', '1.25x BW', '1.5x BW', '1.75x BW'], standards: ['3×8–12 reps', '3×5 reps (82 kg)', '3×5 reps (102 kg)', '3×3–5 reps (123 kg)', '3×3 reps (143 kg)'] },
+            { id: 'squat', title: 'Squat & Heupcontrole', levels: ['Box Squat', 'Goblet Squat', 'Front Squat', 'Split Squat', 'Pistol Prep'], standards: ['3×8–12 reps', '3×8–12 reps', '3×6–10 reps', '3×8–10/been', '3×5–8/been'] }
+        ];
+
+        const ALL_EXERCISE_CATALOG = [
+            { id: 'pullups', name: 'Pull-ups (Strict)', category: 'Pull', bwPct: 100 },
+            { id: 'chinups', name: 'Chin-ups', category: 'Pull', bwPct: 100 },
+            { id: 'ring_rows', name: 'Ring Rows', category: 'Pull', bwPct: 65 },
+            { id: 'pushups', name: 'Clean Push-ups', category: 'Push', bwPct: 64 },
+            { id: 'ring_pushups', name: 'Ring Push-ups', category: 'Push', bwPct: 70 },
+            { id: 'dips', name: 'Parallel Bar Dips', category: 'Push', bwPct: 90 },
+            { id: 'deadlift', name: 'Barbell Deadlift', category: 'Hinge', bwPct: 0 },
+            { id: 'back_ext', name: 'Back Extensions', category: 'Hinge', bwPct: 50 },
+            { id: 'goblet_squat', name: 'KB Goblet Squat', category: 'Squat', bwPct: 0 },
+            { id: 'front_squat', name: 'Double KB Front Squat', category: 'Squat', bwPct: 0 },
+            { id: 'bw_squat', name: 'Bodyweight Squat', category: 'Squat', bwPct: 85 }
+        ];
+
+        const DAY_CONFIG = {
+            1: { short: 'Pull', title: 'Pull (Doel: 20)', exercises: [{ id: 'pullups', name: 'Pull-ups (Strict)', bwPct: 100 }, { id: 'chinups', name: 'Chin-ups', bwPct: 100 }, { id: 'ring_rows', name: 'Ring Rows', bwPct: 65 }] },
+            2: { short: 'Squat', title: 'Squats & Heupcontrole', exercises: [{ id: 'front_squat', name: 'Double KB Front Squat', bwPct: 0 }, { id: 'goblet_squat', name: 'KB Goblet Squat', bwPct: 0 }, { id: 'bw_squat', name: 'Bodyweight Squat', bwPct: 85 }] },
+            3: { short: 'Push', title: 'Push (Doel: 50)', exercises: [{ id: 'pushups', name: 'Clean Push-ups', bwPct: 64 }, { id: 'ring_pushups', name: 'Ring Push-ups', bwPct: 70 }, { id: 'dips', name: 'Parallel Bar Dips', bwPct: 90 }] },
+            4: { short: 'Hinge', title: 'Deadlifts / Back Extensions', exercises: [{ id: 'deadlift', name: 'Barbell Deadlift', bwPct: 0 }, { id: 'back_ext', name: 'Back Extensions', bwPct: 50 }] },
+            5: { short: 'Rust', title: 'Rustdag (Herstel)', exercises: [] }
+        };
+
+        function getDefaultState() {
+            const today = getTodayISO();
+            return {
+                theme: 'light',
+                programStartDate: PROGRAM_START_DATE,
+                anchorDate: ANCHOR_DATE,
+                anchorBlock: ANCHOR_BLOCK,
+                anchorCycle: TODAY_ANCHOR_CYCLE,
+                anchorDay: TODAY_ANCHOR_DAY,
+                currentBlock: ANCHOR_BLOCK,
+                currentCycle: TODAY_ANCHOR_CYCLE,
+                currentDay: TODAY_ANCHOR_DAY,
+                coreRoutine: 'A',
+                coreSec: 30,
+                coreRestSec: 10,
+                coreRounds: 1,
+                warmupConfig: { mode: 'full', stepSec: 20, crawlSec: 60, transitionSec: 3 },
+                workoutTimer: { running: false, startedAtMs: null, accumulatedSec: 0 },
+                activeSkills: ['handstand', 'lsit'],
+                skillProgress: {},
+                skillStandardsMet: {},
+                progressionLevels: {},
+                progressionStandardsMet: {},
+                customExercises: [],
+                sessionChecks: {},
+                sessionDrafts: {},
+                workouts: [],
+                bodyWeights: [{ date: today, kg: 82.0 }],
+                updatedAt: Date.now()
+            };
+        }
+
+        function normalizeState(raw) {
+            const def = getDefaultState();
+            const src = raw && typeof raw === 'object' ? raw : {};
+            const cleanWorkouts = (Array.isArray(src.workouts) ? src.workouts : []).filter(w => w && !w.isSeed);
+            const merged = {
+                ...def,
+                ...src,
+                programStartDate: src.programStartDate || PROGRAM_START_DATE,
+                anchorDate: src.anchorDate || ANCHOR_DATE,
+                anchorBlock: Math.max(1, Number(src.anchorBlock) || ANCHOR_BLOCK),
+                anchorCycle: Math.min(6, Math.max(1, Number(src.anchorCycle) || TODAY_ANCHOR_CYCLE)),
+                anchorDay: Math.min(5, Math.max(1, Number(src.anchorDay) || TODAY_ANCHOR_DAY)),
+                warmupConfig: { ...def.warmupConfig, ...(src.warmupConfig || {}) },
+                workoutTimer: { ...def.workoutTimer, ...(src.workoutTimer || {}) },
+                skillProgress: { ...(src.skillProgress || {}) },
+                skillStandardsMet: { ...(src.skillStandardsMet || {}) },
+                progressionLevels: { ...(src.progressionLevels || {}) },
+                progressionStandardsMet: { ...(src.progressionStandardsMet || {}) },
+                customExercises: Array.isArray(src.customExercises) ? src.customExercises : [],
+                sessionChecks: src.sessionChecks && typeof src.sessionChecks === 'object' ? src.sessionChecks : {},
+                sessionDrafts: src.sessionDrafts && typeof src.sessionDrafts === 'object' ? src.sessionDrafts : {},
+                workouts: cleanWorkouts,
+                bodyWeights: Array.isArray(src.bodyWeights) && src.bodyWeights.length ? src.bodyWeights : def.bodyWeights,
+                activeSkills: Array.isArray(src.activeSkills) && src.activeSkills.length ? src.activeSkills.slice(0, 2) : def.activeSkills,
+                updatedAt: Number(src.updatedAt) || Date.now()
+            };
+            merged.currentBlock = Math.max(1, Number(merged.currentBlock) || ANCHOR_BLOCK);
+            merged.currentCycle = Math.min(6, Math.max(1, Number(merged.currentCycle) || TODAY_ANCHOR_CYCLE));
+            merged.currentDay = Math.min(5, Math.max(1, Number(merged.currentDay) || TODAY_ANCHOR_DAY));
+            return merged;
+        }
+
+        function loadLocalState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return getDefaultState();
+                return normalizeState(JSON.parse(raw));
+            } catch (e) {
+                return getDefaultState();
+            }
+        }
+
+        function updateSyncStatusUI(text) {
+            const b = Number(appState?.currentBlock) || 1;
+            const c = Number(appState?.currentCycle) || 1;
+            const dEl = document.getElementById('sync-status-desktop');
+            const mEl = document.getElementById('sync-status-mobile');
+            if (dEl) dEl.textContent = text;
+            if (mEl) mEl.textContent = `Blok ${b} · Cyclus ${c} · ${text}`;
+        }
+
+        function persistState(queueDrive = true) {
+            if (!appState) return;
+            appState.updatedAt = Date.now();
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            } catch (e) {}
+            if (queueDrive && isRemoteSyncEnabled()) {
+                clearTimeout(driveSyncTimeout);
+                driveSyncTimeout = setTimeout(() => syncToGoogleDrive(false), 900);
+            }
+        }
+
+        function renderConsistencyHeatmap() {
+            const grid = document.getElementById('consistency-heatmap');
+            const summary = document.getElementById('heatmap-summary');
+            if (!grid) return;
+
+            const map = new Map();
+            (appState?.workouts || []).forEach(w => {
+                if (!w || !w.date) return;
+                map.set(toIsoDate(w.date), w.isRestDay ? 'rest' : 'train');
+            });
+
+            const today = new Date();
+            const cells = [];
+            let activeCount = 0;
+
+            for (let i = 363; i >= 0; i--) {
+                const dt = new Date(today.getFullYear(), today.getMonth(), today.getDate() - i);
+                const iso = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+                const kind = map.get(iso);
+                let cls = 'bg-slate-200/80 dark:bg-slate-800';
+                if (kind === 'train') {
+                    cls = 'bg-emerald-500';
+                    activeCount++;
+                } else if (kind === 'rest') {
+                    cls = 'bg-sky-400';
+                }
+                cells.push(`<div title="${iso}" class="aspect-square rounded-[3px] ${cls}"></div>`);
+            }
+
+            grid.innerHTML = cells.join('');
+            if (summary) summary.textContent = `${activeCount} trainingen (365d)`;
+        }
+
+        function setCoreRoutine(r) {
+            stopCoreFlow();
+            appState.coreRoutine = r === 'B' ? 'B' : 'A';
+            coreState.round = 1;
+            coreState.index = 0;
+            coreState.isRest = false;
+            coreState.remainingSec = Number(appState.coreSec) || 30;
+            persistState(true);
+            renderCoreSection();
+        }
+        function setCoreSec(sec) {
+            stopCoreFlow();
+            appState.coreSec = sec;
+            coreState.isRest = false;
+            coreState.remainingSec = sec;
+            persistState(true);
+            renderCoreSection();
+            showToast(`Core-tijd: ${sec}s`, 'info');
+        }
+        function setCoreRounds(rounds) {
+            stopCoreFlow();
+            appState.coreRounds = rounds === 2 ? 2 : 1;
+            coreState.round = 1;
+            coreState.index = 0;
+            coreState.isRest = false;
+            coreState.remainingSec = Number(appState.coreSec) || 30;
+            persistState(true);
+            renderCoreSection();
+        }
+
+        // Handsfree Mark Wildman Core Circuit Timer
+        let coreState = { running: false, round: 1, index: 0, isRest: false, remainingSec: 30, endMs: 0, intervalId: null, lastBeepSec: null };
+        function getCoreRestSec() { return Number(appState?.coreRestSec) || 10; }
+        function stopCoreFlow() {
+            coreState.running = false;
+            coreState.lastBeepSec = null;
+            clearInterval(coreState.intervalId);
+            coreState.intervalId = null;
+        }
+        function resetCoreFlow() {
+            stopCoreFlow();
+            coreState.round = 1;
+            coreState.index = 0;
+            coreState.isRest = false;
+            coreState.remainingSec = Number(appState?.coreSec) || 30;
+            renderCoreSection();
+        }
+        function advanceCoreStep() {
+            const routine = appState.coreRoutine === 'B' ? 'B' : 'A';
+            const list = WILDMAN_CORE[routine] || [];
+            const maxRounds = Number(appState.coreRounds) || 1;
+            const workSec = Number(appState.coreSec) || 30;
+            const restSec = getCoreRestSec();
+
+            if (!coreState.isRest && restSec > 0) {
+                const isLastOverall = coreState.round >= maxRounds && coreState.index >= list.length - 1;
+                if (!isLastOverall) {
+                    coreState.isRest = true;
+                    coreState.lastBeepSec = null;
+                    coreState.remainingSec = restSec;
+                    coreState.endMs = Date.now() + restSec * 1000;
+                    renderCoreSection();
+                    return;
+                }
+            }
+
+            coreState.isRest = false;
+            coreState.lastBeepSec = null;
+            if (coreState.index < list.length - 1) {
+                coreState.index++;
+            } else if (coreState.round < maxRounds) {
+                coreState.round++;
+                coreState.index = 0;
+            } else {
+                stopCoreFlow();
+                coreState.round = 1;
+                coreState.index = 0;
+                coreState.remainingSec = workSec;
+                showToast('Core Flow voltooid!', 'success');
+                renderCoreSection();
+                return;
+            }
+            coreState.remainingSec = workSec;
+            coreState.endMs = Date.now() + workSec * 1000;
+            renderCoreSection();
+        }
+        function skipCoreStep() {
+            const wasRunning = coreState.running;
+            clearInterval(coreState.intervalId);
+            coreState.intervalId = null;
+            coreState.isRest = false;
+            coreState.lastBeepSec = null;
+            const routine = appState.coreRoutine === 'B' ? 'B' : 'A';
+            const list = WILDMAN_CORE[routine] || [];
+            const maxRounds = Number(appState.coreRounds) || 1;
+            if (coreState.index < list.length - 1) {
+                coreState.index++;
+            } else if (coreState.round < maxRounds) {
+                coreState.round++;
+                coreState.index = 0;
+            } else {
+                resetCoreFlow();
+                return;
+            }
+            coreState.remainingSec = Number(appState.coreSec) || 30;
+            if (wasRunning) {
+                coreState.running = true;
+                coreState.endMs = Date.now() + coreState.remainingSec * 1000;
+                coreState.intervalId = setInterval(tickCoreFlow, 200);
+            }
+            renderCoreSection();
+        }
+        function tickCoreFlow() {
+            const rem = (coreState.endMs - Date.now()) / 1000;
+            const wholeSec = Math.ceil(rem);
+            if (rem <= 0) {
+                playBeep(coreState.isRest ? 880 : 1046, 0.25);
+                advanceCoreStep();
+                return;
+            }
+            if (wholeSec >= 1 && wholeSec <= 3 && coreState.lastBeepSec !== wholeSec) {
+                coreState.lastBeepSec = wholeSec;
+                playBeep(660, 0.12);
+            }
+            coreState.remainingSec = rem;
+            const clockEl = document.getElementById('core-player-clock');
+            if (clockEl) clockEl.textContent = formatClock(wholeSec);
+        }
+        function toggleCoreFlow() {
+            startWorkoutTimerIfStopped();
+            if (coreState.running) {
+                stopCoreFlow();
+                renderCoreSection();
+                return;
+            }
+            try {
+                if (!_audioCtx) _audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if (_audioCtx.state === 'suspended') _audioCtx.resume();
+            } catch (e) {}
+            coreState.running = true;
+            coreState.lastBeepSec = null;
+            coreState.endMs = Date.now() + Math.max(1, coreState.remainingSec) * 1000;
+            clearInterval(coreState.intervalId);
+            coreState.intervalId = setInterval(tickCoreFlow, 200);
+            renderCoreSection();
+        }
+        function renderCoreSection() {
+            const r = appState.coreRoutine === 'B' ? 'B' : 'A';
+            const sec = Number(appState.coreSec) || 30;
+            const rounds = Number(appState.coreRounds) || 1;
+            const restSec = getCoreRestSec();
+            const list = WILDMAN_CORE[r] || [];
+
+            const labelEl = document.getElementById('core-routine-label');
+            if (labelEl) labelEl.textContent = `Routine ${r} · ${sec}s · ${rounds}R`;
+
+            const btnA = document.getElementById('core-btn-a');
+            const btnB = document.getElementById('core-btn-b');
+            if (btnA) btnA.className = r === 'A' ? 'px-3 py-1 rounded-lg text-xs font-extrabold bg-teal-600 text-white' : 'px-3 py-1 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300';
+            if (btnB) btnB.className = r === 'B' ? 'px-3 py-1 rounded-lg text-xs font-extrabold bg-teal-600 text-white' : 'px-3 py-1 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300';
+
+            const r1 = document.getElementById('core-rounds-1');
+            const r2 = document.getElementById('core-rounds-2');
+            if (r1) r1.className = rounds === 1 ? 'px-2 py-1 rounded-lg text-[11px] font-extrabold bg-teal-600 text-white' : 'px-2 py-1 rounded-lg text-[11px] font-bold text-slate-600 dark:text-slate-300';
+            if (r2) r2.className = rounds === 2 ? 'px-2 py-1 rounded-lg text-[11px] font-extrabold bg-teal-600 text-white' : 'px-2 py-1 rounded-lg text-[11px] font-bold text-slate-600 dark:text-slate-300';
+
+            if (coreState.index >= list.length) coreState.index = 0;
+            if (coreState.round > rounds) coreState.round = 1;
+            if (!coreState.running && !coreState.isRest) coreState.remainingSec = sec;
+
+            const curName = list[coreState.index] || 'Core';
+            const nextName = list[coreState.index + 1] || (coreState.round < rounds ? list[0] : 'Klaar');
+            const totalSteps = Math.max(1, list.length * rounds);
+            const completedSteps = (coreState.round - 1) * list.length + coreState.index;
+
+            const badgeEl = document.getElementById('core-player-badge');
+            const remEl = document.getElementById('core-player-remaining');
+            const titleEl = document.getElementById('core-player-title');
+            const nextEl = document.getElementById('core-player-next');
+            const clockEl = document.getElementById('core-player-clock');
+            const barEl = document.getElementById('core-progress-bar');
+            const startBtn = document.getElementById('core-start-btn');
+
+            if (badgeEl) badgeEl.textContent = coreState.isRest ? `Wisselpauze · Ronde ${coreState.round}/${rounds}` : `Ronde ${coreState.round}/${rounds} · Stap ${coreState.index + 1}/${list.length}`;
+            if (remEl) remEl.textContent = `Wissel: ${restSec}s`;
+            if (titleEl) titleEl.textContent = coreState.isRest ? `Rust / Wissel naar ${nextName}` : curName;
+            if (nextEl) nextEl.textContent = `Hierna: ${nextName}`;
+            if (clockEl) clockEl.textContent = formatClock(Math.ceil(coreState.remainingSec));
+            if (barEl) barEl.style.width = `${Math.round((completedSteps / totalSteps) * 100)}%`;
+            if (startBtn) startBtn.textContent = coreState.running ? 'Pauzeer Core Flow' : 'Start Core Flow';
+
+            const flowListEl = document.getElementById('core-flow-list');
+            if (flowListEl) {
+                flowListEl.innerHTML = list.map((name, i) => `
+                    <div class="flex items-center justify-between px-3 py-2 rounded-xl border text-xs ${i === coreState.index && !coreState.isRest ? 'border-teal-400 bg-teal-50/70 dark:bg-teal-950/30' : 'border-slate-200 dark:border-slate-800'}">
+                        <span class="font-bold">${i + 1}. ${escapeHtml(name)}</span>
+                        <span class="font-mono font-bold text-teal-600 dark:text-teal-400">${sec}s</span>
+                    </div>`).join('');
+            }
+        }
+
+        function syncToGoogleDrive(showFeedback = false) {
+            if (isAppsScriptEnv()) {
+                updateSyncStatusUI('Syncen...');
+                google.script.run
+                    .withSuccessHandler((res) => {
+                        if (res && res.conflict && res.data) {
+                            try {
+                                const remote = normalizeState(JSON.parse(res.data));
+                                if ((Number(remote.updatedAt) || 0) > (Number(appState.updatedAt) || 0)) {
+                                    appState = remote;
+                                    localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+                                    applyTheme();
+                                    renderAll();
+                                }
+                            } catch (e) {}
+                        }
+                        updateSyncStatusUI(`Drive · ${new Date().toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' })}`);
+                        if (showFeedback) showToast('Opgeslagen in Drive', 'success');
+                    })
+                    .withFailureHandler(() => updateSyncStatusUI('Drive-fout'))
+                    .saveStateToDrive(JSON.stringify(appState));
+                return;
+            }
+
+            const cfg = loadSyncConfig();
+            if (!cfg.url) return;
+            updateSyncStatusUI('Syncen...');
+            fetch(cfg.url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify({ action: 'save', token: cfg.token, state: appState })
+            })
+                .then(r => r.json())
+                .then((res) => {
+                    if (res && res.unauthorized) {
+                        updateSyncStatusUI('Token fout');
+                        if (showFeedback) showToast('Ongeldig SYNC_SECRET token', 'error');
+                        return;
+                    }
+                    if (res && res.conflict && res.data) {
+                        const remote = normalizeState(JSON.parse(res.data));
+                        if ((Number(remote.updatedAt) || 0) > (Number(appState.updatedAt) || 0)) {
+                            appState = remote;
+                            localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+                            applyTheme();
+                            renderAll();
+                        }
+                    }
+                    updateSyncStatusUI(`Drive · ${new Date().toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' })}`);
+                    if (showFeedback) showToast('Opgeslagen in Drive', 'success');
+                })
+                .catch(() => updateSyncStatusUI('Drive-fout'));
+        }
+
+        function pullStateFromGoogleDrive(force = false) {
+            if (!force && Date.now() - lastDrivePullMs < 5000) return;
+            lastDrivePullMs = Date.now();
+
+            if (isAppsScriptEnv()) {
+                updateSyncStatusUI('Ophalen...');
+                google.script.run
+                    .withSuccessHandler((raw) => {
+                        if (!raw) {
+                            updateSyncStatusUI('Drive klaar');
+                            if (force) showToast('Geen Drive-data gevonden', 'info');
+                            return;
+                        }
+                        try {
+                            const remote = normalizeState(JSON.parse(raw));
+                            if (force || (Number(remote.updatedAt) || 0) > (Number(appState.updatedAt) || 0)) {
+                                appState = remote;
+                                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+                                applyTheme();
+                                renderAll();
+                                if (force) showToast('Gesynchroniseerd met Drive', 'success');
+                            }
+                            updateSyncStatusUI(`Drive · ${new Date().toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' })}`);
+                        } catch (e) {
+                            updateSyncStatusUI('Drive-fout');
+                        }
+                    })
+                    .withFailureHandler(() => updateSyncStatusUI('Drive-fout'))
+                    .loadStateFromDrive();
+                return;
+            }
+
+            const cfg = loadSyncConfig();
+            if (!cfg.url) return;
+            updateSyncStatusUI('Ophalen...');
+            fetch(cfg.url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify({ action: 'load', token: cfg.token })
+            })
+                .then(r => r.json())
+                .then((res) => {
+                    if (res && res.unauthorized) {
+                        updateSyncStatusUI('Token fout');
+                        if (force) showToast('Ongeldig SYNC_SECRET token', 'error');
+                        return;
+                    }
+                    if (!res || !res.data) {
+                        updateSyncStatusUI('Drive klaar');
+                        if (force) showToast('Geen Drive-data gevonden', 'info');
+                        return;
+                    }
+                    const remote = normalizeState(JSON.parse(res.data));
+                    if (force || (Number(remote.updatedAt) || 0) > (Number(appState.updatedAt) || 0)) {
+                        appState = remote;
+                        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+                        applyTheme();
+                        renderAll();
+                        if (force) showToast('Gesynchroniseerd met Drive', 'success');
+                    }
+                    updateSyncStatusUI(`Drive · ${new Date().toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' })}`);
+                })
+                .catch(() => updateSyncStatusUI('Drive-fout'));
+        }
+
+        function showToast(msg, type = 'info') {
+            const c = document.getElementById('toast-container');
+            if (!c) return;
+            const el = document.createElement('div');
+            el.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-xl text-xs font-bold ${type === 'success' ? 'bg-emerald-600 text-white' : (type === 'error' ? 'bg-rose-600 text-white' : 'bg-slate-900 text-white')}`;
+            el.textContent = msg;
+            c.appendChild(el);
+            setTimeout(() => el.remove(), 2800);
+        }
+
+        let modalConfirmHandler = null;
+        function openConfirmModal(title, message, onConfirm) {
+            document.getElementById('modal-title').textContent = title;
+            document.getElementById('modal-message').textContent = message;
+            modalConfirmHandler = onConfirm;
+            document.getElementById('modal-confirm').onclick = () => { const fn = modalConfirmHandler; closeConfirmModal(); if (fn) fn(); };
+            const m = document.getElementById('custom-modal');
+            m.classList.remove('hidden'); m.classList.add('flex');
+        }
+        function closeConfirmModal() {
+            const m = document.getElementById('custom-modal');
+            m.classList.add('hidden'); m.classList.remove('flex');
+            modalConfirmHandler = null;
+        }
+
+        function applyTheme() {
+            const dark = appState?.theme === 'dark';
+            document.documentElement.classList.toggle('dark', dark);
+            const label = dark ? 'Licht' : 'Donker';
+            const dEl = document.getElementById('theme-icon-desktop');
+            const mEl = document.getElementById('theme-icon-mobile');
+            if (dEl) dEl.textContent = label;
+            if (mEl) mEl.textContent = label;
+        }
+        function toggleTheme() { appState.theme = appState.theme === 'dark' ? 'light' : 'dark'; applyTheme(); persistState(true); }
+
+        function ensureChecks() {
+            const k = getSessionKey(appState.currentBlock, appState.currentCycle, appState.currentDay);
+            if (!appState.sessionChecks[k]) appState.sessionChecks[k] = { warmupDone: {} };
+            return appState.sessionChecks[k];
+        }
+        function ensureDraft() {
+            const k = getSessionKey(appState.currentBlock, appState.currentCycle, appState.currentDay);
+            if (!appState.sessionDrafts[k]) {
+                const d = appState.currentDay;
+                const ex = DAY_CONFIG[d]?.exercises?.[0];
+                const isTestWeek = Number(appState.currentCycle) === 1;
+                const setCount = d === 5 ? 0 : (isTestWeek ? 1 : (appState.currentCycle === 6 ? 4 : 8));
+                appState.sessionDrafts[k] = {
+                    mode: 'single',
+                    isMaxTest: isTestWeek,
+                    exerciseId: ex?.id || 'custom',
+                    bwPercent: ex?.bwPct || 0,
+                    emomInterval: 90,
+                    date: getTodayISO(),
+                    notes: isTestWeek ? 'Testweek — max set' : '',
+                    setRows: Array.from({ length: setCount }, () => ({ reps: '', extraKg: '', done: false })),
+                    multiExercises: [
+                        { id: ex?.id || 'pullups', bwPct: ex?.bwPct || 100, sets: [{ reps: '', extraKg: '' }, { reps: '', extraKg: '' }] },
+                        { id: 'ring_rows', bwPct: 65, sets: [{ reps: '', extraKg: '' }, { reps: '', extraKg: '' }] }
+                    ],
+                    warmupSets: [{ reps: '', kg: '' }, { reps: '', kg: '' }]
+                };
+            }
+            const draft = appState.sessionDrafts[k];
+            if (!Array.isArray(draft.multiExercises)) draft.multiExercises = [];
+            return draft;
+        }
+
+        // Audio-biep via Web Audio API
+        let _audioCtx = null;
+        function playBeep(freq = 660, duration = 0.12) {
+            try {
+                if (!_audioCtx) _audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if (_audioCtx.state === 'suspended') _audioCtx.resume();
+                const osc = _audioCtx.createOscillator();
+                const gain = _audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.value = freq;
+                gain.gain.setValueAtTime(0.2, _audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, _audioCtx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(_audioCtx.destination);
+                osc.start();
+                osc.stop(_audioCtx.currentTime + duration);
+            } catch (e) {}
+        }
+
+        // Warm-up Flow
+        let wuState = { running: false, index: 0, remainingSec: 60, endMs: 0, intervalId: null, lastBeepSec: null };
+        function getActiveWarmupSteps() { return appState?.warmupConfig?.mode === 'compact' ? WARMUP_STEPS.slice(0, 24) : WARMUP_STEPS; }
+        function getStepSec(st) { return st?.isCrawl ? (appState?.warmupConfig?.crawlSec || 60) : (appState?.warmupConfig?.stepSec || 20); }
+        function stopWarmupFlow() { wuState.running = false; wuState.lastBeepSec = null; clearInterval(wuState.intervalId); wuState.intervalId = null; }
+        function resetWarmupFlow() { stopWarmupFlow(); wuState.index = 0; wuState.remainingSec = getStepSec(getActiveWarmupSteps()[0]); renderWarmupSection(); }
+        function skipWarmupStep() {
+            const steps = getActiveWarmupSteps();
+            if (steps[wuState.index]) ensureChecks().warmupDone[steps[wuState.index].id] = true;
+            wuState.index = (wuState.index + 1) % steps.length;
+            wuState.remainingSec = getStepSec(steps[wuState.index]);
+            wuState.lastBeepSec = null;
+            persistState(true);
+            renderWarmupSection();
+        }
+        function setWarmupMode(mode) {
+            stopWarmupFlow();
+            appState.warmupConfig.mode = mode === 'compact' ? 'compact' : 'full';
+            wuState.index = 0;
+            wuState.remainingSec = getStepSec(getActiveWarmupSteps()[0]);
+            persistState(true);
+            renderWarmupSection();
+            showToast(mode === 'compact' ? 'Compact (24) actief' : 'Volledig (30) actief', 'info');
+        }
+        function toggleWarmupFlow() {
+            startWorkoutTimerIfStopped();
+            if (wuState.running) { stopWarmupFlow(); renderWarmupSection(); return; }
+            try {
+                if (!_audioCtx) _audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if (_audioCtx.state === 'suspended') _audioCtx.resume();
+            } catch (e) {}
+            wuState.running = true;
+            wuState.lastBeepSec = null;
+            wuState.endMs = Date.now() + Math.max(1, wuState.remainingSec) * 1000;
+            wuState.intervalId = setInterval(() => {
+                const rem = (wuState.endMs - Date.now()) / 1000;
+                const wholeSec = Math.ceil(rem);
+                if (rem <= 0) {
+                    playBeep(1046, 0.25);
+                    skipWarmupStep();
+                    wuState.endMs = Date.now() + wuState.remainingSec * 1000;
+                    return;
+                }
+                if (wholeSec >= 1 && wholeSec <= 3 && wuState.lastBeepSec !== wholeSec) {
+                    wuState.lastBeepSec = wholeSec;
+                    playBeep(660, 0.12);
+                }
+                wuState.remainingSec = rem;
+                document.getElementById('wu-player-clock').textContent = formatClock(wholeSec);
+            }, 250);
+            renderWarmupSection();
+        }
+        function renderWarmupSection() {
+            const mode = appState.warmupConfig.mode || 'full';
+            document.getElementById('wu-mode-full').className = mode === 'full' ? 'px-3 py-1 rounded-lg text-xs font-extrabold bg-amber-500 text-white' : 'px-3 py-1 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300';
+            document.getElementById('wu-mode-compact').className = mode === 'compact' ? 'px-3 py-1 rounded-lg text-xs font-extrabold bg-amber-500 text-white' : 'px-3 py-1 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300';
+            const steps = getActiveWarmupSteps(), checks = ensureChecks();
+            const done = steps.filter(s => checks.warmupDone[s.id]).length;
+            const totalSec = steps.reduce((sum, s) => sum + getStepSec(s), 0);
+            document.getElementById('warmup-progress-text').textContent = `${done}/${steps.length} afgevinkt`;
+            document.getElementById('warmup-total-duration-label').textContent = formatClock(totalSec);
+            document.getElementById('warmup-progress-bar').style.width = `${Math.round((done / steps.length) * 100)}%`;
+            if (wuState.index >= steps.length) wuState.index = 0;
+            const cur = steps[wuState.index], next = steps[wuState.index + 1];
+            if (!wuState.running) wuState.remainingSec = getStepSec(cur);
+            document.getElementById('wu-player-badge').textContent = `Stap ${wuState.index + 1} / ${steps.length}`;
+            document.getElementById('wu-player-remaining').textContent = `Totaal: ${formatClock(totalSec)}`;
+            document.getElementById('wu-player-title').textContent = cur.title;
+            document.getElementById('wu-player-cue').textContent = cur.cue;
+            document.getElementById('wu-player-next').textContent = next ? `Hierna: ${next.title}` : 'Laatste stap';
+            document.getElementById('wu-player-clock').textContent = formatClock(Math.ceil(wuState.remainingSec));
+            document.getElementById('wu-start-btn').textContent = wuState.running ? 'Pauzeer' : 'Start Warm-up Flow';
+            document.getElementById('warmup-list').innerHTML = steps.map((s, i) => `
+                <div class="flex items-center justify-between px-3 py-2 rounded-xl border text-xs ${i === wuState.index ? 'border-amber-400 bg-amber-50/60 dark:bg-amber-950/30' : 'border-slate-200 dark:border-slate-800'}">
+                    <span class="font-bold">${i + 1}. ${escapeHtml(s.title)}</span>
+                    <input type="checkbox" ${checks.warmupDone[s.id] ? 'checked' : ''} onchange="ensureChecks().warmupDone['${s.id}']=this.checked;persistState(true);renderWarmupSection()" class="w-4 h-4 rounded text-amber-500">
+                </div>`).join('');
+            const draft = ensureDraft();
+            document.getElementById('warmup-sets-container').innerHTML = draft.warmupSets.map((s, i) => `
+                <div class="grid grid-cols-3 gap-2 text-xs">
+                    <span class="font-bold self-center">Set ${i + 1}</span>
+                    <input type="number" value="${escapeHtml(s.reps)}" placeholder="Reps" onchange="ensureDraft().warmupSets[${i}].reps=this.value;persistState(true)" class="px-2 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-center">
+                    <input type="number" step="0.5" value="${escapeHtml(s.kg)}" placeholder="kg" onchange="ensureDraft().warmupSets[${i}].kg=this.value;persistState(true)" class="px-2 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-center">
+                </div>`).join('');
+        }
+
+        // Workout timer
+        let wtHandle = null;
+        function getWorkoutElapsedSec() { const wt = appState.workoutTimer; return (Number(wt.accumulatedSec) || 0) + (wt.running && wt.startedAtMs ? Math.floor((Date.now() - wt.startedAtMs) / 1000) : 0); }
+        function renderWorkoutTimerUI() {
+            document.getElementById('workout-timer-display').textContent = formatClock(getWorkoutElapsedSec());
+            document.getElementById('workout-timer-toggle-btn').textContent = appState.workoutTimer.running ? 'Pauze' : 'Start';
+            document.getElementById('workout-timer-dot').className = appState.workoutTimer.running ? 'w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse shrink-0' : 'w-2.5 h-2.5 rounded-full bg-slate-300 dark:bg-slate-600 shrink-0';
+        }
+        function startWorkoutTimerIfStopped() { if (!appState.workoutTimer.running) { appState.workoutTimer.running = true; appState.workoutTimer.startedAtMs = Date.now(); persistState(true); renderWorkoutTimerUI(); ensureWorkoutTimerTicker(); } }
+        function toggleWorkoutTimer() { const wt = appState.workoutTimer; if (wt.running) { wt.accumulatedSec = getWorkoutElapsedSec(); wt.running = false; wt.startedAtMs = null; } else { wt.running = true; wt.startedAtMs = Date.now(); } persistState(true); renderWorkoutTimerUI(); ensureWorkoutTimerTicker(); }
+        function adjustWorkoutTimerMinutes(m) { appState.workoutTimer.accumulatedSec = Math.max(0, (appState.workoutTimer.accumulatedSec || 0) + m * 60); persistState(true); renderWorkoutTimerUI(); }
+        function resetWorkoutTimer() { appState.workoutTimer = { running: false, startedAtMs: null, accumulatedSec: 0 }; clearInterval(wtHandle); persistState(true); renderWorkoutTimerUI(); }
+        function ensureWorkoutTimerTicker() { clearInterval(wtHandle); if (appState.workoutTimer.running) wtHandle = setInterval(renderWorkoutTimerUI, 1000); }
+
+        // Krachtblok & opslaan
+        function getCurrentWeight() {
+            const list = Array.isArray(appState?.bodyWeights) ? [...appState.bodyWeights] : [];
+            list.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+            return Number(list[0]?.kg) || 82.0;
+        }
+        function logBodyWeightFromStats() {
+            const date = document.getElementById('stats-weight-date')?.value || getTodayISO();
+            const kg = Number(document.getElementById('stats-weight-input')?.value);
+            if (!kg || kg < 35 || kg > 220) {
+                showToast('Geef een geldig gewicht in (35–220 kg).', 'info');
+                return;
+            }
+            appState.bodyWeights = (appState.bodyWeights || []).filter(b => b.date !== date);
+            appState.bodyWeights.push({ date, kg });
+            appState.bodyWeights.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+            persistState(true);
+            renderAll();
+            renderStats();
+            showToast(`Gewicht opgeslagen (${formatNLDate(date)}: ${formatKg(kg, 1)} kg)`, 'success');
+        }
+        function computeMetrics(draft) {
+            const bwPct = Number(draft?.bwPercent) || 0;
+            const bwLoad = (getCurrentWeight() * bwPct) / 100;
+            let tonnage = 0;
+            let totalReps = 0;
+            let filledSets = 0;
+            (draft.setRows || []).forEach(r => {
+                const reps = Number(r.reps) || 0, extra = Number(r.extraKg) || 0;
+                if (reps > 0 || extra > 0) filledSets++;
+                totalReps += reps;
+                tonnage += reps * (bwLoad + extra);
+            });
+            return { tonnage, totalReps, filledSets, bwLoad };
+        }
+        function getAllExercisesForDay(day) {
+            const base = DAY_CONFIG[day]?.exercises || [];
+            const custom = (appState.customExercises || []).map(c => ({ id: c.id, name: `${c.name} (Eigen)`, bwPct: Number(c.bwPct) || 0 }));
+            return [...base, ...custom];
+        }
+        function setStrengthMode(mode) {
+            const d = ensureDraft();
+            d.mode = mode === 'multi' ? 'multi' : 'single';
+            if (d.mode === 'multi' && !d.multiExercises.length) {
+                const exList = getAllExercisesForDay(appState.currentDay);
+                d.multiExercises = [
+                    { id: exList[0]?.id || 'pullups', bwPct: exList[0]?.bwPct ?? 100, sets: [{ reps: '', extraKg: '' }, { reps: '', extraKg: '' }] },
+                    { id: exList[1]?.id || 'ring_rows', bwPct: exList[1]?.bwPct ?? 65, sets: [{ reps: '', extraKg: '' }, { reps: '', extraKg: '' }] }
+                ];
+            }
+            persistState(true);
+            renderStrengthSection();
+        }
+        function addMultiExerciseBlock() {
+            const d = ensureDraft();
+            const first = ALL_EXERCISE_CATALOG[0];
+            d.multiExercises.push({ id: first.id, bwPct: first.bwPct, sets: [{ reps: '', extraKg: '' }, { reps: '', extraKg: '' }] });
+            persistState(true);
+            renderStrengthSection();
+        }
+        function removeMultiExerciseBlock(idx) {
+            const d = ensureDraft();
+            d.multiExercises.splice(idx, 1);
+            persistState(true);
+            renderStrengthSection();
+        }
+        function addMultiSet(exIdx) {
+            ensureDraft().multiExercises[exIdx].sets.push({ reps: '', extraKg: '' });
+            persistState(true);
+            renderStrengthSection();
+        }
+        function openAddCustomExercisePrompt() {
+            const name = prompt('Naam van eigen oefening (bijv. KB Swings of Scapula Pulls):');
+            if (!name || !name.trim()) return;
+            const bwPct = Math.min(100, Math.max(0, Number(prompt('% Lichaamsgewicht (0–100):', '50')) || 0));
+            const id = 'custom_' + Date.now();
+            appState.customExercises.push({ id, name: name.trim(), bwPct });
+            ensureDraft().exerciseId = id;
+            persistState(true);
+            renderStrengthSection();
+            showToast(`"${name.trim()}" toegevoegd`, 'success');
+        }
+        function addStrengthSetRow() { ensureDraft().setRows.push({ reps: '', extraKg: '', done: false }); persistState(true); renderStrengthSection(); }
+        function onExerciseChange(v) { const d = ensureDraft(); d.exerciseId = v; const ex = getAllExercisesForDay(appState.currentDay).find(e => e.id === v); if (ex) d.bwPercent = ex.bwPct; persistState(true); renderStrengthSection(); }
+        function onBwPercentChange(v) { ensureDraft().bwPercent = Number(v) || 0; persistState(true); renderMetricsOnly(); }
+        function onEmomIntervalChange(v) { ensureDraft().emomInterval = Number(v) || 0; persistState(true); }
+        function onWorkoutDateChange(v) { ensureDraft().date = v || getTodayISO(); persistState(true); renderAll(); }
+        function onNotesInput(v) { ensureDraft().notes = v; persistState(true); }
+        function renderMetricsOnly() {
+            const m = computeMetrics(ensureDraft());
+            document.getElementById('live-tonnage-kg').textContent = String(Math.round(m.tonnage));
+            document.getElementById('live-filled-sets').textContent = String(m.filledSets);
+            document.getElementById('live-total-reps').textContent = String(m.totalReps);
+            document.getElementById('live-bw-load').textContent = `${formatKg(m.bwLoad, 1)} kg`;
+        }
+        function renderStrengthSection() {
+            const d = appState.currentDay, cfg = DAY_CONFIG[d] || DAY_CONFIG[1], draft = ensureDraft();
+            const isMulti = draft.mode === 'multi';
+            document.getElementById('strength-mode-single').className = !isMulti ? 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-emerald-600 text-white transition' : 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 transition';
+            document.getElementById('strength-mode-multi').className = isMulti ? 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-emerald-600 text-white transition' : 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 transition';
+            document.getElementById('strength-single-panel').classList.toggle('hidden', isMulti);
+            document.getElementById('strength-multi-panel').classList.toggle('hidden', !isMulti);
+
+            document.getElementById('strength-day-subtitle').textContent = cfg.title;
+            const exList = getAllExercisesForDay(d);
+            document.getElementById('exercise-select').innerHTML = exList.map(e => `<option value="${e.id}" ${e.id === draft.exerciseId ? 'selected' : ''}>${escapeHtml(e.name)}</option>`).join('');
+            document.getElementById('input-bw-percent').value = String(draft.bwPercent ?? 0);
+            document.getElementById('input-emom-interval').value = String(draft.emomInterval ?? 90);
+            document.getElementById('input-workout-date').value = draft.date || getTodayISO();
+            document.getElementById('input-notes').value = draft.notes || '';
+            document.getElementById('strength-sets-container').innerHTML = (draft.setRows || []).map((r, i) => `
+                <div class="grid grid-cols-12 gap-2 items-center p-2 rounded-xl border border-slate-200 dark:border-slate-800">
+                    <span class="col-span-2 text-xs font-extrabold">Set ${i + 1}</span>
+                    <input type="number" value="${escapeHtml(r.reps)}" placeholder="Reps" oninput="ensureDraft().setRows[${i}].reps=this.value;persistState(true);renderMetricsOnly()" class="col-span-4 px-2 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-center text-sm font-bold">
+                    <input type="number" step="0.5" value="${escapeHtml(r.extraKg)}" placeholder="+kg" oninput="ensureDraft().setRows[${i}].extraKg=this.value;persistState(true);renderMetricsOnly()" class="col-span-4 px-2 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-center text-sm font-bold">
+                    <input type="checkbox" ${r.done ? 'checked' : ''} onchange="ensureDraft().setRows[${i}].done=this.checked;persistState(true)" class="col-span-2 w-4 h-4 mx-auto rounded text-emerald-600">
+                </div>`).join('');
+
+            document.getElementById('multi-exercises-container').innerHTML = (draft.multiExercises || []).map((block, exIdx) => `
+                <div class="p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 space-y-2.5">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <select onchange="ensureDraft().multiExercises[${exIdx}].id=this.value;persistState(true);renderMetricsOnly()" class="flex-1 min-w-[160px] px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold">
+                            ${ALL_EXERCISE_CATALOG.map(cat => `<option value="${cat.id}" ${cat.id === block.id ? 'selected' : ''}>${escapeHtml(cat.name)} (${cat.category})</option>`).join('')}
+                        </select>
+                        <input type="number" min="0" max="100" value="${escapeHtml(block.bwPct ?? 0)}" oninput="ensureDraft().multiExercises[${exIdx}].bwPct=Number(this.value)||0;persistState(true);renderMetricsOnly()" class="w-20 px-2 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold text-center" title="% Lichaamsgewicht">
+                        <button type="button" onclick="addMultiSet(${exIdx})" class="px-2.5 py-2 rounded-xl bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-300 text-xs font-extrabold">+ Set</button>
+                        <button type="button" onclick="removeMultiExerciseBlock(${exIdx})" class="px-2.5 py-2 rounded-xl bg-rose-100 dark:bg-rose-900/40 text-rose-700 dark:text-rose-300 text-xs font-extrabold">✕</button>
+                    </div>
+                    <div class="space-y-1.5">
+                        ${(block.sets || []).map((s, sIdx) => `
+                            <div class="grid grid-cols-10 gap-2 items-center text-xs">
+                                <span class="col-span-2 font-bold text-slate-500">Set ${sIdx + 1}</span>
+                                <input type="number" value="${escapeHtml(s.reps)}" placeholder="Reps" oninput="ensureDraft().multiExercises[${exIdx}].sets[${sIdx}].reps=this.value;persistState(true);renderMetricsOnly()" class="col-span-4 px-2 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-center font-bold">
+                                <input type="number" step="0.5" value="${escapeHtml(s.extraKg)}" placeholder="+kg" oninput="ensureDraft().multiExercises[${exIdx}].sets[${sIdx}].extraKg=this.value;persistState(true);renderMetricsOnly()" class="col-span-4 px-2 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-center font-bold">
+                            </div>`).join('')}
+                    </div>
+                </div>`).join('');
+            renderMetricsOnly();
+        }
+        function saveCurrentWorkout() {
+            const b = appState.currentBlock, c = appState.currentCycle, d = appState.currentDay, draft = ensureDraft(), m = computeMetrics(draft);
+            const rec = { id: `w_${b}_${c}_${d}`, block: b, cycle: c, day: d, date: draft.date || getTodayISO(), isRestDay: false, exerciseId: draft.exerciseId, setRows: draft.setRows, notes: draft.notes, tonnageKg: Math.round(m.tonnage), totalReps: m.totalReps, durationSec: getWorkoutElapsedSec(), savedAt: Date.now() };
+            appState.workouts = appState.workouts.filter(w => !(w.block === b && w.cycle === c && w.day === d && !isExtraRestRecord(w)));
+            appState.workouts.push(rec);
+            appState.workoutTimer = { running: false, startedAtMs: null, accumulatedSec: 0 };
+            persistState(true);
+            renderAll();
+            showToast(`Dag ${d} opgeslagen (${rec.tonnageKg} kg)`, 'success');
+        }
+        function saveRestDay() {
+            const b = appState.currentBlock, c = appState.currentCycle;
+            appState.workouts.push({ id: `w_${b}_${c}_5`, block: b, cycle: c, day: 5, date: document.getElementById('rest-day-date').value || getTodayISO(), isRestDay: true, notes: document.getElementById('rest-day-notes').value || '', savedAt: Date.now() });
+            if (c < 6) { appState.currentCycle = c + 1; appState.currentDay = 1; } else { appState.currentBlock++; appState.currentCycle = 1; appState.currentDay = 1; }
+            persistState(true);
+            renderAll();
+            showToast('Rustdag opgeslagen', 'success');
+        }
+
+        // Tijdlijnlogica met vast anker (2026-12-27 = B1 C2 D2) en extra rustdagen
+        function slotToIndex(block, cycle, day) {
+            const b = Math.max(1, Number(block) || 1);
+            const c = Math.min(CYCLES_PER_BLOCK, Math.max(1, Number(cycle) || 1));
+            const d = Math.min(CYCLE_DAYS, Math.max(1, Number(day) || 1));
+            return ((b - 1) * CYCLES_PER_BLOCK + (c - 1)) * CYCLE_DAYS + (d - 1);
+        }
+
+        function indexToSlot(idx) {
+            const safe = Math.max(0, Number(idx) || 0);
+            const block = Math.floor(safe / CYCLE_SPAN_DAYS) + 1;
+            const rem = safe % CYCLE_SPAN_DAYS;
+            const cycle = Math.floor(rem / CYCLE_DAYS) + 1;
+            const day = (rem % CYCLE_DAYS) + 1;
+            return { block, cycle, day };
+        }
+
+        function isExtraRestRecord(w) {
+            if (!w || w.isRestDay !== true) return false;
+            return w.isExtraRestDay === true || String(w.id || '').startsWith('rest_');
+        }
+
+        function buildTimelineFromAnchor() {
+            const anchorIdx = slotToIndex(ANCHOR_BLOCK, ANCHOR_CYCLE, ANCHOR_DAY);
+            const anchorDayNum = parseIsoUtcDay(ANCHOR_DATE);
+            const extraByDate = new Map();
+
+            (appState?.workouts || []).forEach(w => {
+                if (!isExtraRestRecord(w)) return;
+                const iso = toIsoDate(w.date);
+                if (iso) extraByDate.set(iso, w);
+            });
+
+            const entries = [];
+            const minIdx = Math.max(0, anchorIdx - 180);
+            const maxIdx = anchorIdx + 360;
+
+            const backEntries = [];
+            let backDay = anchorDayNum;
+            for (let idx = anchorIdx - 1; idx >= minIdx; idx--) {
+                backDay -= 1;
+                const backIso = formatUtcDayIso(backDay);
+                if (extraByDate.has(backIso)) {
+                    backEntries.unshift({ date: backIso, isExtraRest: true, slot: indexToSlot(idx + 1) });
+                }
+                backEntries.unshift({ date: backIso, isExtraRest: false, slot: indexToSlot(idx) });
+            }
+
+            entries.push(...backEntries);
+            entries.push({ date: ANCHOR_DATE, isExtraRest: extraByDate.has(ANCHOR_DATE), slot: indexToSlot(anchorIdx) });
+
+            let curDayNum = anchorDayNum;
+            for (let idx = anchorIdx + 1; idx <= maxIdx; idx++) {
+                curDayNum += 1;
+                let iso = formatUtcDayIso(curDayNum);
+                while (extraByDate.has(iso)) {
+                    entries.push({ date: iso, isExtraRest: true, slot: indexToSlot(idx - 1) });
+                    curDayNum += 1;
+                    iso = formatUtcDayIso(curDayNum);
+                }
+                entries.push({ date: iso, isExtraRest: false, slot: indexToSlot(idx) });
+            }
+
+            return entries;
+        }
+
+        function findTimelineIndex(entries, block, cycle, day, preferDate) {
+            const isoPref = toIsoDate(preferDate);
+            if (isoPref) {
+                const exact = entries.findIndex(e => e.date === isoPref);
+                if (exact >= 0) return exact;
+            }
+            const match = entries.findIndex(e =>
+                !e.isExtraRest &&
+                e.slot.block === Number(block) &&
+                e.slot.cycle === Number(cycle) &&
+                e.slot.day === Number(day)
+            );
+            if (match >= 0) return match;
+            const anchorIdx = entries.findIndex(e => e.date === ANCHOR_DATE);
+            return anchorIdx >= 0 ? anchorIdx : 0;
+        }
+
+        function applyTimelineEntry(entry) {
+            if (!entry) return;
+            appState.currentBlock = entry.slot.block;
+            appState.currentCycle = entry.slot.cycle;
+            appState.currentDay = entry.slot.day;
+            calSelectedDate = entry.date;
+            const draft = ensureDraft();
+            draft.date = entry.date;
+        }
+
+        function switchTab(tab) {
+            currentTab = tab;
+            document.querySelectorAll('.tab-section').forEach(s => s.classList.toggle('hidden', s.id !== `tab-${tab}`));
+            document.querySelectorAll('.nav-btn').forEach(b => b.className = `nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition ${b.dataset.tab === tab ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70'}`);
+            document.querySelectorAll('.mobile-nav-btn').forEach(b => b.className = `mobile-nav-btn py-1.5 rounded-xl text-[10px] font-semibold ${b.dataset.tab === tab ? 'text-emerald-600 font-extrabold' : 'text-slate-500'}`);
+            if (tab === 'calendar') renderCalendar();
+            if (tab === 'block') renderBlockOverview();
+            if (tab === 'skills') renderSkills();
+            if (tab === 'progressions') renderProgressions();
+            if (tab === 'stats') renderStats();
+        }
+
+        function toggleAccordion(bodyId, chevId) {
+            const body = document.getElementById(bodyId), chev = document.getElementById(chevId);
+            if (!body) return;
+            const open = body.classList.contains('hidden');
+            body.classList.toggle('hidden', !open);
+            if (chev) chev.style.transform = open ? 'rotate(0deg)' : 'rotate(-90deg)';
+        }
+
+        function changeCycle(targetCycle) {
+            const c = Math.min(CYCLES_PER_BLOCK, Math.max(1, Number(targetCycle) || 1));
+            const b = Math.max(1, Number(appState.currentBlock) || 1);
+
+            const savedD1 = (appState.workouts || []).find(w =>
+                w && !isExtraRestRecord(w) &&
+                Number(w.block || 1) === b &&
+                Number(w.cycle) === c &&
+                Number(w.day) === 1
+            );
+
+            if (savedD1 && toIsoDate(savedD1.date)) {
+                appState.currentBlock = b;
+                appState.currentCycle = c;
+                appState.currentDay = 1;
+                calSelectedDate = toIsoDate(savedD1.date);
+                ensureDraft().date = calSelectedDate;
+            } else {
+                const entries = buildTimelineFromAnchor();
+                const targetEntry = entries.find(e =>
+                    !e.isExtraRest &&
+                    e.slot.block === b &&
+                    e.slot.cycle === c &&
+                    e.slot.day === 1
+                );
+                if (targetEntry) applyTimelineEntry(targetEntry);
+                else { appState.currentBlock = b; appState.currentCycle = c; appState.currentDay = 1; }
+            }
+
+            persistState(true);
+            renderAll();
+            if (currentTab === 'calendar') renderCalendar();
+        }
+
+        function selectDay(d) {
+            appState.currentDay = Math.min(5, Math.max(1, Number(d) || 1));
+            persistState(true);
+            renderAll();
+        }
+
+        function stepDay(delta) {
+            const step = delta >= 0 ? 1 : -1;
+            const draft = ensureDraft();
+            const entries = buildTimelineFromAnchor();
+            const curPos = findTimelineIndex(
+                entries,
+                appState.currentBlock,
+                appState.currentCycle,
+                appState.currentDay,
+                draft?.date || calSelectedDate
+            );
+            const nextPos = Math.min(entries.length - 1, Math.max(0, curPos + step));
+            applyTimelineEntry(entries[nextPos]);
+            persistState(true);
+            renderAll();
+            if (currentTab === 'calendar') renderCalendar();
+        }
+
+        function goTrainingToday() {
+            const entries = buildTimelineFromAnchor();
+            const anchorEntry = entries.find(e => e.date === ANCHOR_DATE) || {
+                date: ANCHOR_DATE,
+                slot: { block: ANCHOR_BLOCK, cycle: ANCHOR_CYCLE, day: ANCHOR_DAY }
+            };
+            applyTimelineEntry(anchorEntry);
+            persistState(true);
+            renderAll();
+            if (currentTab === 'calendar') renderCalendar();
+            showToast(`Terug op anker (${formatNLDate(ANCHOR_DATE)} · C${ANCHOR_CYCLE} D${ANCHOR_DAY})`, 'info');
+        }
+
+        function confirmAddExtraRestDay() {
+            const draft = ensureDraft();
+            const date = toIsoDate(draft?.date || calSelectedDate || getTodayISO()) || getTodayISO();
+            const b = appState.currentBlock;
+            const c = appState.currentCycle;
+            const d = appState.currentDay;
+
+            openConfirmModal(
+                'Extra rustdag',
+                `${formatNLDate(date)} (B${b} · C${c} · D${d}) als extra rustdag loggen zonder je cyclus te verzetten?`,
+                () => {
+                    const id = `rest_${date}_b${b}_c${c}_d${d}`;
+                    appState.workouts = (appState.workouts || []).filter(w => w.id !== id);
+                    appState.workouts.push({
+                        id,
+                        block: b,
+                        cycle: c,
+                        day: d,
+                        date,
+                        isRestDay: true,
+                        isExtraRestDay: true,
+                        notes: `Extra rustdag op C${c} D${d}`,
+                        savedAt: Date.now()
+                    });
+                    persistState(true);
+                    renderAll();
+                    if (currentTab === 'calendar') renderCalendar();
+                    showToast(`Extra rustdag gelogd op ${formatNLDate(date)}`, 'success');
+                }
+            );
+        }
+
+        function removeExtraRestDayForCurrent() {
+            const draft = ensureDraft();
+            const date = toIsoDate(draft?.date || calSelectedDate || getTodayISO()) || getTodayISO();
+            const b = appState.currentBlock;
+            const c = appState.currentCycle;
+            const d = appState.currentDay;
+
+            openConfirmModal(
+                'Extra rustdag verwijderen',
+                `De extra rustdag op ${formatNLDate(date)} (B${b} · C${c} · D${d}) verwijderen en teruggaan naar het trainingsblok?`,
+                () => {
+                    appState.workouts = (appState.workouts || []).filter(w =>
+                        !(w && w.isRestDay && toIsoDate(w.date) === date && Number(w.cycle) === Number(c) && Number(w.day) === Number(d))
+                    );
+                    persistState(true);
+                    renderAll();
+                    if (currentTab === 'calendar') renderCalendar();
+                    showToast('Extra rustdag verwijderd', 'info');
+                }
+            );
+        }
+
+        function logBodyWeightFromTraining() {
+            const kg = Number(document.getElementById('training-weight-input').value);
+            if (kg > 35) {
+                const date = getTodayISO();
+                appState.bodyWeights = appState.bodyWeights.filter(b => b.date !== date);
+                appState.bodyWeights.unshift({ date, kg });
+                persistState(true);
+                renderAll();
+                showToast('Gewicht opgeslagen', 'success');
+            }
+        }
+
+        function getDaySkillCategories(day) {
+            const map = {
+                1: ['Pull', 'Pull/Push', 'Lever', 'Rings', 'Mobility'],
+                2: ['Balance', 'Compression', 'Core'],
+                3: ['Push', 'Pull/Push', 'Balance', 'Rings'],
+                4: ['Core', 'Compression', 'Mobility', 'Lever']
+            };
+            return map[Number(day)] || ['Balance', 'Compression', 'Core'];
+        }
+
+        function pickSessionSkillForDay(day) {
+            const active = (appState.activeSkills || [])
+                .map(id => OG_SKILLS_LIBRARY.find(s => s.id === id))
+                .filter(Boolean);
+            if (!active.length) return null;
+
+            const preferredCats = getDaySkillCategories(day);
+            const matched = active.find(skill => preferredCats.includes(skill.category));
+            if (matched) return { skill: matched, matchedDay: true };
+
+            const idx = ((Number(appState.currentCycle) || 1) + (Number(day) || 1)) % active.length;
+            return { skill: active[idx], matchedDay: false };
+        }
+
+        function renderSessionSkills() {
+            const container = document.getElementById('session-skills-container');
+            if (!container) return;
+
+            const picked = pickSessionSkillForDay(appState.currentDay);
+            if (!picked) {
+                container.innerHTML = `<div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 text-xs text-slate-500">Geen actieve skill geselecteerd. Kies er een in <strong>OG Skills (Max 2)</strong>.</div>`;
+                return;
+            }
+
+            const { skill: s, matchedDay } = picked;
+            const lvl = Number(appState.skillProgress?.[s.id]) || 0;
+            const stepLabel = s.steps?.[lvl] || s.steps?.[0] || '';
+            const stdLabel = s.standards?.[lvl] || '3×8–12 / 30s';
+            const met = Boolean(appState.skillStandardsMet?.[`${s.id}_${lvl}`]);
+            const dayShort = DAY_CONFIG[appState.currentDay]?.short || `D${appState.currentDay}`;
+
+            container.innerHTML = `
+                <div class="p-3 rounded-xl bg-indigo-50/60 dark:bg-indigo-950/25 border border-indigo-200/70 dark:border-indigo-900/50 flex items-center justify-between gap-3">
+                    <div class="min-w-0">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <span class="text-sm font-extrabold">${escapeHtml(s.name)}</span>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-800 dark:bg-indigo-900/50 dark:text-indigo-200">${escapeHtml(s.category)}</span>
+                            <span class="text-[10px] font-semibold text-slate-500 dark:text-slate-400">${matchedDay ? `Match met ${dayShort}` : `Rotatie op ${dayShort}`}</span>
+                        </div>
+                        <div class="text-xs text-slate-600 dark:text-slate-300 mt-0.5">Stap ${lvl + 1}/${s.steps?.length || 5}: ${escapeHtml(stepLabel)} · <span class="font-semibold text-indigo-700 dark:text-indigo-300">OG: ${escapeHtml(stdLabel)}</span></div>
+                        <div class="text-[11px] text-slate-500">${escapeHtml(s.cue)}</div>
+                    </div>
+                    <label class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-800 text-xs font-bold shrink-0 cursor-pointer">
+                        <input type="checkbox" ${met ? 'checked' : ''} onchange="toggleSkillStandard('${s.id}', ${lvl}, this.checked)" class="w-4 h-4 rounded text-indigo-600">
+                        <span>Gehaald</span>
+                    </label>
+                </div>`;
+        }
+
+        function toggleSkillStandard(skillId, stepIdx, checked) {
+            if (!appState.skillStandardsMet) appState.skillStandardsMet = {};
+            appState.skillStandardsMet[`${skillId}_${stepIdx}`] = Boolean(checked);
+            const skill = OG_SKILLS_LIBRARY.find(s => s.id === skillId);
+            const maxIdx = Math.max(0, (skill?.steps?.length || 5) - 1);
+            if (checked && stepIdx < maxIdx) {
+                if (!appState.skillProgress) appState.skillProgress = {};
+                appState.skillProgress[skillId] = Math.max(Number(appState.skillProgress[skillId]) || 0, stepIdx + 1);
+                showToast(`OG-standaard gehaald! Door naar stap ${stepIdx + 2}.`, 'success');
+            } else if (!checked) {
+                showToast('Standaard-vinkje verwijderd.', 'info');
+            }
+            persistState(true);
+            renderSkills();
+            renderSessionSkills();
+        }
+
+        function renderSkills() {
+            document.getElementById('skills-count-badge').textContent = `${appState.activeSkills.length} / 2 actief`;
+            document.getElementById('skills-library-grid').innerHTML = OG_SKILLS_LIBRARY.map(s => {
+                const act = appState.activeSkills.includes(s.id);
+                const lvl = Number(appState.skillProgress?.[s.id]) || 0;
+                return `<div class="p-4 rounded-2xl border space-y-2.5 ${act ? 'border-indigo-500 bg-indigo-50/60 dark:bg-indigo-950/30' : 'border-slate-200 dark:border-slate-800'}"><button type="button" onclick="toggleSkill('${s.id}')" class="w-full text-left"><div class="flex items-center justify-between gap-2"><span class="text-sm font-extrabold">${escapeHtml(s.name)}</span><span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${act ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-500'}">${act ? 'Actief' : 'Kies'}</span></div><div class="text-xs text-slate-500 mt-1">${escapeHtml(s.cue)}</div></button><div class="space-y-1.5 pt-1">${(s.steps || []).map((st, i) => {
+                    const std = s.standards?.[i] || '3×8–12 / 30s';
+                    const met = Boolean(appState.skillStandardsMet?.[`${s.id}_${i}`]);
+                    const isCur = i === lvl;
+                    return `<div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl border text-[11px] ${isCur ? 'border-indigo-400 bg-white/90 dark:bg-slate-900/90' : 'border-slate-200/70 dark:border-slate-800'}"><button type="button" onclick="setSkillStep('${s.id}', ${i})" class="text-left min-w-0 flex-1"><div class="font-bold truncate">${i + 1}. ${escapeHtml(st)}</div><div class="text-[10px] text-slate-500 dark:text-slate-400">OG: ${escapeHtml(std)}</div></button><label class="flex items-center gap-1 shrink-0 cursor-pointer font-bold ${met ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'}"><input type="checkbox" ${met ? 'checked' : ''} onchange="toggleSkillStandard('${s.id}', ${i}, this.checked)" class="w-3.5 h-3.5 rounded text-emerald-600"><span>✓</span></label></div>`;
+                }).join('')}</div></div>`;
+            }).join('');
+        }
+
+        function setSkillStep(skillId, idx) {
+            if (!appState.skillProgress) appState.skillProgress = {};
+            appState.skillProgress[skillId] = idx;
+            persistState(true);
+            renderSkills();
+            renderSessionSkills();
+        }
+
+        function renderProgressions() {
+            const el = document.getElementById('progressions-list');
+            if (!el) return;
+            el.innerHTML = PROGRESSION_TRACKS.map(track => {
+                const cur = Number(appState.progressionLevels?.[track.id]) || 0;
+                return `<div class="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-2.5"><div class="flex items-center justify-between"><div class="text-sm font-extrabold">${escapeHtml(track.title)}</div><span class="text-xs font-bold text-emerald-600 dark:text-emerald-400">Niveau ${cur + 1}/${track.levels.length}</span></div><div class="grid grid-cols-1 sm:grid-cols-5 gap-1.5">${track.levels.map((lbl, idx) => {
+                    const std = track.standards?.[idx] || '3×8–12 reps';
+                    const met = Boolean(appState.progressionStandardsMet?.[`${track.id}_${idx}`]);
+                    const active = idx === cur;
+                    return `<div class="p-2.5 rounded-xl border flex flex-col justify-between gap-1.5 ${active ? 'bg-emerald-50 dark:bg-emerald-950/35 border-emerald-500' : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700'}"><button type="button" onclick="setProgressionLevel('${track.id}', ${idx})" class="text-left"><div class="text-[11px] font-extrabold">${idx + 1}. ${escapeHtml(lbl)}</div><div class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">OG: ${escapeHtml(std)}</div></button><label class="flex items-center gap-1.5 text-[10px] font-bold cursor-pointer ${met ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-500'}"><input type="checkbox" ${met ? 'checked' : ''} onchange="toggleProgressionStandard('${track.id}', ${idx}, this.checked)" class="w-3.5 h-3.5 rounded text-emerald-600"><span>Standaard gehaald</span></label></div>`;
+                }).join('')}</div></div>`;
+            }).join('');
+        }
+
+        function toggleProgressionStandard(trackId, idx, checked) {
+            if (!appState.progressionStandardsMet) appState.progressionStandardsMet = {};
+            appState.progressionStandardsMet[`${trackId}_${idx}`] = Boolean(checked);
+            const track = PROGRESSION_TRACKS.find(t => t.id === trackId);
+            const maxIdx = Math.max(0, (track?.levels?.length || 5) - 1);
+            if (checked && idx < maxIdx) {
+                if (!appState.progressionLevels) appState.progressionLevels = {};
+                appState.progressionLevels[trackId] = Math.max(Number(appState.progressionLevels[trackId]) || 0, idx + 1);
+                showToast(`OG-standaard behaald! Niveau ${idx + 2} ontgrendeld.`, 'success');
+            }
+            persistState(true);
+            renderProgressions();
+        }
+
+        function setProgressionLevel(trackId, idx) {
+            if (!appState.progressionLevels) appState.progressionLevels = {};
+            appState.progressionLevels[trackId] = idx;
+            persistState(true);
+            renderProgressions();
+            showToast('Progressieniveau bijgewerkt', 'success');
+        }
+
+        function toggleSkill(id) {
+            const list = [...appState.activeSkills], idx = list.indexOf(id);
+            if (idx >= 0) list.splice(idx, 1); else { if (list.length >= 2) list.shift(); list.push(id); }
+            appState.activeSkills = list;
+            persistState(true);
+            renderSkills();
+            renderSessionSkills();
+        }
+
+        function getCycleLabel(c) {
+            if (Number(c) === 1) return 'Testweek (C1)';
+            if (Number(c) === 6) return 'Cyclus 6 (Deload 50%)';
+            return `Cyclus ${c}`;
+        }
+
+        function renderBlockOverview() {
+            document.getElementById('block-overview-num').textContent = String(appState.currentBlock);
+            document.getElementById('cycles-roadmap-list').innerHTML = [1, 2, 3, 4, 5, 6].map(c => `
+                <div class="p-3 rounded-xl border flex justify-between items-center ${c === appState.currentCycle ? 'border-emerald-500 bg-emerald-50/40 dark:bg-emerald-950/20' : 'border-slate-200 dark:border-slate-800'}">
+                    <div>
+                        <span class="text-sm font-bold">${escapeHtml(getCycleLabel(c))}</span>
+                        ${c === 1 ? '<span class="ml-2 text-[11px] font-semibold text-amber-600 dark:text-amber-400">Voorafgaand aan C2</span>' : ''}
+                    </div>
+                    <button type="button" onclick="changeCycle(${c});switchTab('training')" class="px-3 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-bold">Openen</button>
+                </div>
+            `).join('');
+        }
+
+        function renderCalendar() {
+            const first = new Date(calYear, calMonth, 1);
+            const monthTitle = document.getElementById('calendar-month-title');
+            if (monthTitle) monthTitle.textContent = first.toLocaleDateString('nl-BE', { month: 'long', year: 'numeric' });
+
+            const startBadge = document.getElementById('calendar-start-date');
+            if (startBadge) startBadge.textContent = formatNLDate(appState.programStartDate || PROGRAM_START_DATE);
+
+            const workouts = Array.isArray(appState.workouts) ? appState.workouts : [];
+            const countBadge = document.getElementById('calendar-session-count');
+            if (countBadge) countBadge.textContent = String(workouts.length);
+
+            const offset = (first.getDay() + 6) % 7;
+            const days = new Date(calYear, calMonth + 1, 0).getDate();
+            const prefix = `${calYear}-${String(calMonth + 1).padStart(2, '0')}`;
+            const cells = Array.from({ length: offset }, () => '<div class="h-12 sm:h-14"></div>');
+
+            const isTrainingRecord = (rec) => {
+                if (!rec) return false;
+                if (rec.isRestDay === true) return false;
+                if (Number(rec.day) === 5 && !Number(rec.tonnageKg) && !Number(rec.totalReps)) return false;
+                return true;
+            };
+
+            for (let d = 1; d <= days; d++) {
+                const iso = `${prefix}-${String(d).padStart(2, '0')}`;
+                const dayRecords = workouts.filter(x => toIsoDate(x?.date) === iso);
+                const hasTrain = dayRecords.some(isTrainingRecord);
+                const hasRest = dayRecords.some(x => x?.isRestDay === true);
+                const cls = hasTrain
+                    ? 'bg-emerald-100/90 dark:bg-emerald-950/50 border-emerald-400 text-emerald-950 dark:text-emerald-200'
+                    : (hasRest ? 'bg-sky-100/90 dark:bg-sky-950/50 border-sky-300 text-sky-950 dark:text-sky-200' : 'border-slate-200 dark:border-slate-800');
+                const selRing = iso === calSelectedDate ? 'ring-2 ring-emerald-500' : '';
+                const dot = hasTrain
+                    ? '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>'
+                    : (hasRest ? '<span class="w-1.5 h-1.5 rounded-full bg-sky-400"></span>' : '');
+                const label = hasTrain ? 'Train' : (hasRest ? 'Rust' : '');
+                cells.push(`
+                    <button type="button" onclick="selectCalendarDate('${iso}')" class="h-12 sm:h-14 p-1.5 rounded-xl border text-left flex flex-col justify-between transition ${cls} ${selRing}">
+                        <span class="text-[11px] font-extrabold">${d}</span>
+                        <span class="flex items-center justify-between gap-1">
+                            <span class="flex items-center gap-1">${dot}</span>
+                            ${label ? `<span class="text-[9px] font-bold opacity-80">${label}</span>` : ''}
+                        </span>
+                    </button>
+                `);
+            }
+            document.getElementById('calendar-grid').innerHTML = cells.join('');
+
+            const selRecords = workouts.filter(x => toIsoDate(x?.date) === calSelectedDate);
+            const detailEl = document.getElementById('calendar-day-detail');
+            if (!detailEl) return;
+
+            if (!selRecords.length) {
+                detailEl.innerHTML = `
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <div class="text-sm font-extrabold">${formatNLDate(calSelectedDate)}</div>
+                            <div class="text-xs text-slate-500">Geen sessie of rustdag gelogd op deze datum.</div>
+                        </div>
+                        <button type="button" onclick="switchTab('training')" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">Naar Training</button>
+                    </div>
+                `;
+                return;
+            }
+
+            detailEl.innerHTML = `
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-2.5">
+                    <div>
+                        <div class="text-sm font-extrabold">${formatNLDate(calSelectedDate)}</div>
+                        <div class="text-xs text-slate-500">${selRecords.length} item(s) gelogd</div>
+                    </div>
+                    <button type="button" onclick="switchTab('training')" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">Open Training</button>
+                </div>
+                <div class="space-y-2">
+                    ${selRecords.map(rec => {
+                        const cfg = DAY_CONFIG[rec.day] || { title: `Dag ${rec.day}` };
+                        return `
+                            <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70">
+                                <div class="min-w-0">
+                                    <div class="text-xs font-extrabold text-slate-900 dark:text-white">
+                                        Blok ${rec.block || 1} · Cyclus ${rec.cycle || 1} · Dag ${rec.day || 1} (${escapeHtml(cfg.title)})
+                                    </div>
+                                    <div class="text-[11px] text-slate-500 dark:text-slate-400">
+                                        ${rec.isRestDay ? 'Rustdag' : `${rec.tonnageKg || 0} kg tonnage · ${rec.totalReps || 0} reps`}
+                                        ${rec.notes ? ` · ${escapeHtml(rec.notes)}` : ''}
+                                    </div>
+                                </div>
+                                <button type="button" onclick="deleteWorkoutRecord('${escapeHtml(rec.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-100 dark:bg-rose-900/40 text-rose-700 dark:text-rose-300 text-[11px] font-bold">Verwijder</button>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+            `;
+        }
+
+        function selectCalendarDate(iso) {
+            calSelectedDate = iso;
+            const parts = String(iso).split('-');
+            if (parts.length === 3) {
+                const draft = ensureDraft();
+                draft.date = iso;
+                persistState(true);
+            }
+            renderCalendar();
+        }
+
+        function deleteWorkoutRecord(id) {
+            openConfirmModal('Sessie verwijderen', 'Weet je zeker dat je deze gelogde dag wilt verwijderen?', () => {
+                appState.workouts = (appState.workouts || []).filter(w => w.id !== id);
+                persistState(true);
+                renderAll();
+                renderCalendar();
+                showToast('Sessie verwijderd', 'info');
+            });
+        }
+
+        function changeCalendarMonth(d) { calMonth += d; if (calMonth < 0) { calMonth = 11; calYear--; } if (calMonth > 11) { calMonth = 0; calYear++; } renderCalendar(); }
+        function goCalendarToday() { const n = new Date(); calYear = n.getFullYear(); calMonth = n.getMonth(); calSelectedDate = getTodayISO(); renderCalendar(); }
+
+        function renderStats() {
+            const workouts = Array.isArray(appState.workouts) ? appState.workouts : [];
+            const tr = workouts.filter(w => !w.isRestDay);
+            const tot = tr.reduce((s, w) => s + (Number(w.tonnageKg) || 0), 0);
+            document.getElementById('stat-total-tonnage').textContent = `${Math.round(tot).toLocaleString('nl-BE')} kg`;
+            document.getElementById('stat-total-sessions').textContent = String(tr.length);
+            document.getElementById('stat-current-weight').textContent = `${formatKg(getCurrentWeight(), 1)} kg`;
+            document.getElementById('sidebar-consistency-badge').textContent = `${tr.length}×`;
+
+            const dateEl = document.getElementById('stats-weight-date');
+            const inputEl = document.getElementById('stats-weight-input');
+            if (dateEl && !dateEl.value) dateEl.value = getTodayISO();
+            if (inputEl && !inputEl.value) inputEl.value = String(getCurrentWeight());
+
+            const weights = [...(appState.bodyWeights || [])].sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+            const wListEl = document.getElementById('weight-history-list');
+            if (wListEl) {
+                wListEl.innerHTML = weights.slice(0, 8).map(bw => `
+                    <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/60 text-xs">
+                        <span class="font-semibold text-slate-600 dark:text-slate-300">${formatNLDate(bw.date)}</span>
+                        <strong class="text-sky-600 dark:text-sky-400">${formatKg(bw.kg, 1)} kg</strong>
+                    </div>
+                `).join('');
+            }
+
+            renderConsistencyHeatmap();
+            renderSyncConfigUI();
+            const sortedWorkouts = [...workouts].sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || (Number(b.savedAt) || 0) - (Number(a.savedAt) || 0));
+            document.getElementById('workout-history-list').innerHTML = sortedWorkouts.slice(0, 12).map(w => `<div class="flex justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 text-xs"><span>${formatNLDate(w.date)} · B${w.block} C${w.cycle} D${w.day}</span><strong>${w.isRestDay ? 'Rust' : `${w.tonnageKg || 0} kg`}</strong></div>`).join('');
+        }
+
+        function exportBackupJSON() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' })); a.download = `iron-gravity-${getTodayISO()}.json`; a.click(); }
+        function importBackupJSON(e) { const f = e.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = () => { try { appState = normalizeState(JSON.parse(String(r.result))); persistState(true); applyTheme(); renderAll(); showToast('Back-up hersteld', 'success'); } catch (err) { showToast('Ongeldig JSON', 'error'); } }; r.readAsText(f); }
+
+        // Zwevende Rust Timer
+        let restTimer = { running: false, sec: 120, endMs: 0, id: null };
+        function toggleTimerPanel(open) { document.getElementById('timer-minimized-pill').classList.toggle('hidden', open); document.getElementById('timer-expanded-panel').classList.toggle('hidden', !open); }
+        function openRestTimer(sec) { restTimer.running = false; clearInterval(restTimer.id); restTimer.sec = sec; toggleTimerPanel(true); renderRestTimerUI(); }
+        function resetTimer() { restTimer.running = false; clearInterval(restTimer.id); restTimer.sec = 120; renderRestTimerUI(); }
+        function toggleTimerRun() {
+            if (restTimer.running) { restTimer.running = false; clearInterval(restTimer.id); renderRestTimerUI(); return; }
+            restTimer.running = true;
+            restTimer.endMs = Date.now() + Math.max(1, restTimer.sec) * 1000;
+            restTimer.id = setInterval(() => {
+                const rem = (restTimer.endMs - Date.now()) / 1000;
+                if (rem <= 0) { resetTimer(); showToast('Rust klaar!', 'info'); return; }
+                restTimer.sec = rem;
+                renderRestTimerUI();
+            }, 250);
+            renderRestTimerUI();
+        }
+        function renderRestTimerUI() {
+            const txt = formatClock(Math.ceil(restTimer.sec));
+            document.getElementById('pill-time-display').textContent = txt;
+            document.getElementById('timer-display').textContent = txt;
+            document.getElementById('timer-start-btn').textContent = restTimer.running ? 'Pauze' : 'Start';
+        }
+
+        function getStreakDayNumber(isoDate, anchorIso = '2026-09-27') {
+            const targetDay = parseIsoUtcDay(isoDate);
+            const anchorDay = parseIsoUtcDay(anchorIso);
+            if (targetDay === null || anchorDay === null) return null;
+            return (targetDay - anchorDay) + 1;
+        }
+
+        function renderAll() {
+            const b = appState.currentBlock, c = appState.currentCycle, d = appState.currentDay, cfg = DAY_CONFIG[d] || DAY_CONFIG[1];
+            const draft = ensureDraft();
+            const sessionDate = draft?.date || getTodayISO();
+            const streakDay = getStreakDayNumber(sessionDate, '2026-09-27');
+            const streakLabel = streakDay === null
+                ? formatNLDate(sessionDate)
+                : (streakDay >= 1
+                    ? `${formatNLDate(sessionDate)} · Dag ${streakDay} sinds 27 sep 2026`
+                    : `${formatNLDate(sessionDate)} · ${Math.abs(streakDay) + 1}d vóór 27 sep 2026`);
+
+            document.getElementById('sidebar-weight').textContent = formatKg(getCurrentWeight(), 1);
+            document.getElementById('training-weight-status').textContent = `Laatst gemeten: ${formatKg(getCurrentWeight(), 1)} kg`;
+            document.getElementById('training-weight-input').value = String(getCurrentWeight());
+            document.getElementById('display-block').textContent = String(b);
+            document.getElementById('select-cycle').value = String(c);
+            document.getElementById('training-day-title').innerHTML = `Dag ${d}: ${escapeHtml(cfg.title)} <span class="block sm:inline text-xs sm:text-sm font-semibold text-slate-500 dark:text-slate-400 sm:ml-2">(${escapeHtml(streakLabel)})</span>`;
+            document.getElementById('day-selector-grid').innerHTML = [1, 2, 3, 4, 5].map(n => `<button type="button" onclick="selectDay(${n})" class="py-2 rounded-xl border text-center ${n === d ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700'}"><div class="text-[10px] font-extrabold">D${n}</div><div class="text-[11px] font-bold">${DAY_CONFIG[n].short}</div></button>`).join('');
+
+            const extraRestRecord = (appState.workouts || []).find(w =>
+                w && w.isRestDay && toIsoDate(w.date) === toIsoDate(sessionDate) && Number(w.cycle) === Number(c) && Number(w.day) === Number(d)
+            );
+            const hasExtraRestHere = Boolean(extraRestRecord);
+            const showRestCard = d === 5 || hasExtraRestHere;
+            document.getElementById('rest-day-card').classList.toggle('hidden', !showRestCard);
+            document.getElementById('training-phases-wrapper').classList.toggle('hidden', showRestCard);
+
+            const bannerEl = document.getElementById('extra-rest-banner');
+            const statusEl = document.getElementById('extra-rest-status-text');
+            const removeBtn = document.getElementById('btn-remove-extra-rest');
+            if (bannerEl && statusEl && removeBtn) {
+                if (hasExtraRestHere) {
+                    bannerEl.className = 'flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-sky-50 dark:bg-sky-950/40 border border-sky-300 dark:border-sky-800';
+                    statusEl.className = 'text-sky-800 dark:text-sky-200 sm:ml-1 font-semibold';
+                    statusEl.textContent = `Gelogd als extra rustdag op ${formatNLDate(sessionDate)} (B${b} · C${c} · D${d}).`;
+                    removeBtn.classList.remove('hidden');
+                } else {
+                    bannerEl.className = 'flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-teal-50/70 dark:bg-teal-950/30 border border-teal-200/70 dark:border-teal-900/50';
+                    statusEl.className = 'text-teal-700 dark:text-teal-300 sm:ml-1';
+                    statusEl.textContent = 'Log een extra rustdag op je huidige datum.';
+                    removeBtn.classList.add('hidden');
+                }
+            }
+            renderWorkoutTimerUI();
+            renderWarmupSection();
+            renderSessionSkills();
+            renderStrengthSection();
+            renderCoreSection();
+            renderRestTimerUI();
+            renderStats();
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            appState = loadLocalState();
+            applyTheme();
+            switchTab('training');
+            renderAll();
+            ensureWorkoutTimerTicker();
+            pullStateFromGoogleDrive(false);
+        });
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden && isRemoteSyncEnabled() && !wuState.running && !restTimer.running) pullStateFromGoogleDrive(false);
+        });
+    </script>
+</body>
+</html>
