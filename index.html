@@ -1514,17 +1514,37 @@
             return draft;
         }
 
+        // Audio-biep via Web Audio API (geen externe .mp3 nodig)
+        let _audioCtx = null;
+        function playBeep(freq = 660, duration = 0.12) {
+            try {
+                if (!_audioCtx) _audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if (_audioCtx.state === 'suspended') _audioCtx.resume();
+                const osc = _audioCtx.createOscillator();
+                const gain = _audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.value = freq;
+                gain.gain.setValueAtTime(0.2, _audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, _audioCtx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(_audioCtx.destination);
+                osc.start();
+                osc.stop(_audioCtx.currentTime + duration);
+            } catch (e) {}
+        }
+
         // Warm-up Flow (Compact 24 / Volledig 30)
-        let wuState = { running: false, index: 0, remainingSec: 60, endMs: 0, intervalId: null };
+        let wuState = { running: false, index: 0, remainingSec: 60, endMs: 0, intervalId: null, lastBeepSec: null };
         function getActiveWarmupSteps() { return appState?.warmupConfig?.mode === 'compact' ? WARMUP_STEPS.slice(0, 24) : WARMUP_STEPS; }
         function getStepSec(st) { return st?.isCrawl ? (appState?.warmupConfig?.crawlSec || 60) : (appState?.warmupConfig?.stepSec || 20); }
-        function stopWarmupFlow() { wuState.running = false; clearInterval(wuState.intervalId); wuState.intervalId = null; }
+        function stopWarmupFlow() { wuState.running = false; wuState.lastBeepSec = null; clearInterval(wuState.intervalId); wuState.intervalId = null; }
         function resetWarmupFlow() { stopWarmupFlow(); wuState.index = 0; wuState.remainingSec = getStepSec(getActiveWarmupSteps()[0]); renderWarmupSection(); }
         function skipWarmupStep() {
             const steps = getActiveWarmupSteps();
             if (steps[wuState.index]) ensureChecks().warmupDone[steps[wuState.index].id] = true;
             wuState.index = (wuState.index + 1) % steps.length;
             wuState.remainingSec = getStepSec(steps[wuState.index]);
+            wuState.lastBeepSec = null;
             persistState(true);
             renderWarmupSection();
         }
@@ -1540,14 +1560,28 @@
         function toggleWarmupFlow() {
             startWorkoutTimerIfStopped();
             if (wuState.running) { stopWarmupFlow(); renderWarmupSection(); return; }
-            const steps = getActiveWarmupSteps();
+            if (!_audioCtx) {
+                try { _audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
+            }
+            if (_audioCtx && _audioCtx.state === 'suspended') _audioCtx.resume();
             wuState.running = true;
+            wuState.lastBeepSec = null;
             wuState.endMs = Date.now() + Math.max(1, wuState.remainingSec) * 1000;
             wuState.intervalId = setInterval(() => {
                 const rem = (wuState.endMs - Date.now()) / 1000;
-                if (rem <= 0) { skipWarmupStep(); wuState.endMs = Date.now() + wuState.remainingSec * 1000; return; }
+                const wholeSec = Math.ceil(rem);
+                if (rem <= 0) {
+                    playBeep(1046, 0.25); // hogere eindbiep bij switch
+                    skipWarmupStep();
+                    wuState.endMs = Date.now() + wuState.remainingSec * 1000;
+                    return;
+                }
+                if (wholeSec >= 1 && wholeSec <= 3 && wuState.lastBeepSec !== wholeSec) {
+                    wuState.lastBeepSec = wholeSec;
+                    playBeep(660, 0.12); // korte biep op 3, 2, 1
+                }
                 wuState.remainingSec = rem;
-                document.getElementById('wu-player-clock').textContent = formatClock(Math.ceil(rem));
+                document.getElementById('wu-player-clock').textContent = formatClock(wholeSec);
             }, 250);
             renderWarmupSection();
         }
