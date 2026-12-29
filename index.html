@@ -142,13 +142,17 @@
 
                     <!-- Lichaamsgewicht op deze dag -->
                     <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
-                        <div class="text-xs font-bold text-slate-700 dark:text-slate-200">Lichaamsgewicht op deze dag</div>
+                        <div class="flex items-center gap-2">
+                            <div class="text-xs font-bold text-slate-700 dark:text-slate-200">Lichaamsgewicht op deze dag</div>
+                            <span id="weight-lock-badge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Vergrendeld</span>
+                        </div>
                         <div class="flex items-center gap-2">
                             <div class="relative w-24">
                                 <input id="training-weight-input" type="number" step="0.1" min="35" max="220" placeholder="82.0" onchange="onDayWeightChange(this.value)" class="w-full pl-3 pr-7 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-extrabold text-right">
                                 <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-bold text-slate-400">kg</span>
                             </div>
-                            <button type="button" onclick="saveDayWeight()" class="px-3 py-1.5 rounded-xl bg-sky-600 text-white text-xs font-bold">Bewaar</button>
+                            <button type="button" id="btn-unlock-weight" onclick="unlockWeightForDate()" class="hidden px-3 py-1.5 rounded-xl bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-200 text-xs font-bold">Bewerk</button>
+                            <button type="button" id="btn-save-weight" onclick="saveDayWeight()" class="px-3 py-1.5 rounded-xl bg-sky-600 text-white text-xs font-bold">Bewaar</button>
                         </div>
                     </div>
                 </div>
@@ -158,7 +162,11 @@
                     <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-sky-100 text-sky-800 dark:bg-sky-900/50 dark:text-sky-300">RUSTDAG</span>
                     <h3 class="text-lg font-extrabold">Herstel &amp; Mobiliteit</h3>
                     <input id="rest-notes-input" type="text" placeholder="Herstelnotitie (optioneel)" oninput="onNotesChange(this.value)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm">
-                    <button type="button" onclick="saveWorkoutForSelectedDate()" class="w-full py-3 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white font-extrabold text-sm">Rustdag opslaan</button>
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" id="btn-unlock-rest" onclick="unlockWorkoutForDate()" class="hidden px-4 py-3 rounded-2xl bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-200 font-extrabold text-sm">Ontgrendel rustdag</button>
+                        <button type="button" id="btn-save-rest" onclick="saveWorkoutForSelectedDate()" class="flex-1 py-3 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white font-extrabold text-sm">Rustdag opslaan</button>
+                        <button type="button" id="btn-delete-rest" onclick="deleteWorkoutForSelectedDate()" class="px-4 py-3 rounded-2xl bg-rose-100 dark:bg-rose-900/40 text-rose-700 dark:text-rose-300 font-bold text-xs">Wis dag</button>
+                    </div>
                 </div>
 
                 <!-- [UI: TRAININGSFASES] -->
@@ -294,9 +302,10 @@
                     <!-- [UI: NOTITIE & OPSLAAN] -->
                     <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-slate-800 space-y-3">
                         <input id="workout-notes-input" type="text" placeholder="Notitie voor deze workout (optioneel)" oninput="onNotesChange(this.value)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm">
-                        <div class="flex flex-wrap gap-2">
-                            <button type="button" onclick="saveWorkoutForSelectedDate()" class="flex-1 py-3.5 px-6 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 text-white font-extrabold text-sm shadow-lg">Training opslaan</button>
-                            <button type="button" onclick="deleteWorkoutForSelectedDate()" class="px-4 py-3.5 rounded-2xl bg-rose-100 dark:bg-rose-900/40 text-rose-700 dark:text-rose-300 font-bold text-xs">Wis dag</button>
+                       <div class="flex flex-wrap gap-2">
+                            <button type="button" id="btn-unlock-workout" onclick="unlockWorkoutForDate()" class="hidden px-4 py-3.5 rounded-2xl bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-200 font-extrabold text-sm">Ontgrendel training</button>
+                            <button type="button" id="btn-save-workout" onclick="saveWorkoutForSelectedDate()" class="flex-1 py-3.5 px-6 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 text-white font-extrabold text-sm shadow-lg">Training opslaan</button>
+                            <button type="button" id="btn-delete-workout" onclick="deleteWorkoutForSelectedDate()" class="px-4 py-3.5 rounded-2xl bg-rose-100 dark:bg-rose-900/40 text-rose-700 dark:text-rose-300 font-bold text-xs">Wis dag</button>
                         </div>
                     </div>
                 </div>
@@ -543,6 +552,8 @@
         let currentTab = 'training';
         let selectedDate = null;
         let draftWorkout = null;
+        let unlockedWorkoutDate = null;
+        let unlockedWeightDate = null;
         let calYear = new Date().getFullYear();
         let calMonth = new Date().getMonth();
         let driveSyncTimeout = null;
@@ -651,8 +662,33 @@
             };
         }
 
+        function isWorkoutSavedForDate(iso) {
+            return Boolean(appState?.workouts && appState.workouts[iso]);
+        }
+        function isWeightSavedForDate(iso) {
+            return Boolean(appState?.bodyWeights && Object.prototype.hasOwnProperty.call(appState.bodyWeights, iso));
+        }
+        function isWorkoutLocked() {
+            return isWorkoutSavedForDate(selectedDate) && unlockedWorkoutDate !== selectedDate;
+        }
+        function isWeightLocked() {
+            return isWeightSavedForDate(selectedDate) && unlockedWeightDate !== selectedDate;
+        }
+        function unlockWorkoutForDate() {
+            unlockedWorkoutDate = selectedDate;
+            renderTraining();
+            showToast('Training ontgrendeld voor bewerken', 'info');
+        }
+        function unlockWeightForDate() {
+            unlockedWeightDate = selectedDate;
+            renderTraining();
+            showToast('Gewicht ontgrendeld voor bewerken', 'info');
+        }
+
         function loadDraftForDate(iso) {
             selectedDate = iso < PROGRAM_START_DATE ? PROGRAM_START_DATE : iso;
+            unlockedWorkoutDate = null;
+            unlockedWeightDate = null;
             const saved = appState.workouts[selectedDate];
             if (saved) {
                 draftWorkout = JSON.parse(JSON.stringify(saved));
@@ -801,36 +837,46 @@
         }
 
         function saveDayWeight() {
+            if (isWeightLocked()) { showToast('Gewicht is vergrendeld. Klik eerst op Bewerk.', 'info'); return; }
             const kg = Number(document.getElementById('training-weight-input').value);
             if (!kg || kg < 35 || kg > 220) { showToast('Ongeldig gewicht (35–220 kg)', 'error'); return; }
             appState.bodyWeights[selectedDate] = kg;
+            unlockedWeightDate = null;
             persistState(true);
             renderSidebarStats();
+            renderTraining();
             showToast(`Gewicht bewaard (${formatKg(kg)} kg)`, 'success');
         }
 
         function saveWorkoutForSelectedDate() {
+            if (isWorkoutLocked()) { showToast('Training is vergrendeld. Klik eerst op Ontgrendel.', 'info'); return; }
             draftWorkout.date = selectedDate;
             draftWorkout.savedAt = Date.now();
             appState.workouts[selectedDate] = JSON.parse(JSON.stringify(draftWorkout));
             const kgInput = Number(document.getElementById('training-weight-input').value);
-            if (kgInput >= 35 && kgInput <= 220) appState.bodyWeights[selectedDate] = kgInput;
+            if (!isWeightLocked() && kgInput >= 35 && kgInput <= 220) {
+                appState.bodyWeights[selectedDate] = kgInput;
+                unlockedWeightDate = null;
+            }
+            unlockedWorkoutDate = null;
             persistState(true);
             renderSidebarStats();
+            renderTraining();
             showToast(`${formatNLDate(selectedDate)} opgeslagen`, 'success');
         }
 
         function deleteWorkoutForSelectedDate() {
             if (!appState.workouts[selectedDate]) { showToast('Geen opgeslagen sessie op deze dag', 'info'); return; }
-            openConfirmModal('Dag wissen', `Wil je de opgeslagen workout van ${formatNLDate(selectedDate)} verwijderen?`, () => {
+            if (isWorkoutLocked()) { showToast('Ontgrendel de dag eerst om te wissen.', 'info'); return; }
+            openConfirmModal('Dag wissen', `Bevestig: wil je de opgeslagen workout van ${formatNLDate(selectedDate)} definitief verwijderen?`, () => {
                 delete appState.workouts[selectedDate];
+                unlockedWorkoutDate = null;
                 persistState(true);
                 loadDraftForDate(selectedDate);
                 renderSidebarStats();
                 showToast('Sessie gewist', 'info');
             });
         }
-
         function promptAddCustomExercise(phaseKey) {
             const name = prompt('Naam van eigen oefening:');
             if (!name || !name.trim()) return;
@@ -886,31 +932,45 @@
                    </div>`
                 : `<div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 text-xs text-slate-500">Nog geen eerdere waarde voor deze oefening.</div>`;
 
+            const locked = isWorkoutLocked();
+            const dis = locked ? 'disabled' : '';
             const valPlaceholder = phaseKey === 'skill' ? 'Sec / reps' : 'Reps';
             const accent = phaseKey === 'skill' ? 'indigo' : 'emerald';
 
             container.innerHTML = `
-                <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 ${locked ? 'opacity-70' : ''}">
                     <div class="sm:col-span-6">
                         <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Oefening</label>
                         <div class="flex gap-1.5">
-                            <select onchange="onPhaseExerciseChange('${phaseKey}', this.value)" class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold">
+                            <select ${dis} onchange="onPhaseExerciseChange('${phaseKey}', this.value)" class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold">
                                 ${options.map(o => `<option value="${o.id}" ${o.id === phase.exerciseId ? 'selected' : ''}>${escapeHtml(o.name)}</option>`).join('')}
                             </select>
-                            <button type="button" onclick="promptAddCustomExercise('${phaseKey}')" class="px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold shrink-0" title="Eigen oefening">+</button>
+                            <button type="button" ${dis} onclick="promptAddCustomExercise('${phaseKey}')" class="px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold shrink-0" title="Eigen oefening">+</button>
                         </div>
                     </div>
                     <div class="sm:col-span-4">
                         <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Trainingsmethode</label>
-                        <select onchange="onPhaseMethodChange('${phaseKey}', this.value)" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold">
+                        <select ${dis} onchange="onPhaseMethodChange('${phaseKey}', this.value)" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold">
                             ${METHOD_OPTIONS.map(m => `<option value="${m.id}" ${m.id === phase.method ? 'selected' : ''}>${m.label}</option>`).join('')}
                         </select>
                     </div>
                     <div class="sm:col-span-2">
                         <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Sets</label>
-                        <input type="number" min="1" max="20" value="${phase.sets.length}" onchange="onPhaseSetCountChange('${phaseKey}', this.value)" class="w-full px-2 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold text-center">
+                        <input ${dis} type="number" min="1" max="20" value="${phase.sets.length}" onchange="onPhaseSetCountChange('${phaseKey}', this.value)" class="w-full px-2 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold text-center">
                     </div>
                 </div>
+                ${lastHtml}
+                <div class="space-y-1.5 ${locked ? 'opacity-70' : ''}">
+                    ${phase.sets.map((s, i) => `
+                        <div class="grid grid-cols-12 gap-2 items-center p-2 rounded-xl border border-slate-200 dark:border-slate-800">
+                            <span class="col-span-2 text-xs font-extrabold text-slate-500">Set ${i + 1}</span>
+                            <input ${dis} type="text" value="${escapeHtml(s.value)}" placeholder="${valPlaceholder}" oninput="draftWorkout['${phaseKey}'].sets[${i}].value=this.value" class="col-span-4 px-2 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-center text-sm font-bold">
+                            <input ${dis} type="number" step="0.5" value="${escapeHtml(s.kg)}" placeholder="kg" oninput="draftWorkout['${phaseKey}'].sets[${i}].kg=this.value" class="col-span-4 px-2 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-center text-sm font-bold">
+                            <input ${dis} type="checkbox" ${s.done ? 'checked' : ''} onchange="draftWorkout['${phaseKey}'].sets[${i}].done=this.checked" class="col-span-2 w-4 h-4 mx-auto rounded text-${accent}-600">
+                        </div>
+                    `).join('')}
+                </div>
+            `;
                 ${lastHtml}
                 <div class="space-y-1.5">
                     ${phase.sets.map((s, i) => `
@@ -1161,12 +1221,38 @@
                 focusBanner.textContent = `Nog geen eerdere ${draftWorkout.focus.toUpperCase()}-training gelogd.`;
             }
 
+            const wLocked = isWeightLocked();
+            const dLocked = isWorkoutLocked();
+            const wInput = document.getElementById('training-weight-input');
+            wInput.disabled = wLocked;
+            wInput.classList.toggle('opacity-70', wLocked);
+            document.getElementById('weight-lock-badge').classList.toggle('hidden', !isWeightSavedForDate(selectedDate));
+            document.getElementById('btn-unlock-weight').classList.toggle('hidden', !wLocked);
+            document.getElementById('btn-save-weight').classList.toggle('hidden', wLocked);
+
+            document.getElementById('focus-selector-grid').classList.toggle('pointer-events-none', dLocked);
+            document.getElementById('focus-selector-grid').classList.toggle('opacity-70', dLocked);
+
             const isRest = draftWorkout.focus === 'rest';
             document.getElementById('rest-day-card').classList.toggle('hidden', !isRest);
             document.getElementById('training-phases-wrapper').classList.toggle('hidden', isRest);
-            document.getElementById('rest-notes-input').value = draftWorkout.notes || '';
-            document.getElementById('workout-notes-input').value = draftWorkout.notes || '';
+            const restNotes = document.getElementById('rest-notes-input');
+            const workNotes = document.getElementById('workout-notes-input');
+            restNotes.value = draftWorkout.notes || '';
+            workNotes.value = draftWorkout.notes || '';
+            restNotes.disabled = dLocked;
+            workNotes.disabled = dLocked;
 
+            document.getElementById('btn-unlock-workout').classList.toggle('hidden', !dLocked);
+            document.getElementById('btn-save-workout').classList.toggle('hidden', dLocked);
+            document.getElementById('btn-delete-workout').disabled = dLocked || !isWorkoutSavedForDate(selectedDate);
+            document.getElementById('btn-delete-workout').classList.toggle('opacity-50', dLocked || !isWorkoutSavedForDate(selectedDate));
+
+            document.getElementById('btn-unlock-rest').classList.toggle('hidden', !dLocked);
+            document.getElementById('btn-save-rest').classList.toggle('hidden', dLocked);
+            document.getElementById('btn-delete-rest').disabled = dLocked || !isWorkoutSavedForDate(selectedDate);
+            document.getElementById('btn-delete-rest').classList.toggle('opacity-50', dLocked || !isWorkoutSavedForDate(selectedDate));
+            
             if (!isRest) {
                 renderWarmupSection();
                 renderPhaseEditor('skill');
