@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <!-- Enkelvoudig HTML-bestand voor GitHub Pages én Google Apps Script -->
     <title>Iron &amp; Gravity Tracker</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -33,9 +34,10 @@
 </head>
 <body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased transition-colors duration-200 tap-highlight-none pb-28 md:pb-16">
 
-    <!-- ==================== [UI: TOASTS & MODAL] ==================== -->
+    <!-- ==================== [UI: TOASTS & MODALS] ==================== -->
     <div id="toast-container" class="fixed top-4 right-4 z-[70] flex flex-col gap-2 max-w-xs w-[calc(100%-2rem)] pointer-events-none"></div>
 
+    <!-- Bevestigingsmodal -->
     <div id="custom-modal" class="fixed inset-0 z-[80] hidden items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4">
         <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl max-w-md w-full p-6 border border-slate-200 dark:border-slate-800">
             <h3 id="modal-title" class="text-lg font-bold text-slate-900 dark:text-white mb-2">Bevestigen</h3>
@@ -47,7 +49,7 @@
         </div>
     </div>
 
-    <!-- Custom prompt modal for adding exercises (no native prompt) -->
+    <!-- Modal voor eigen oefening toevoegen -->
     <div id="custom-prompt-modal" class="fixed inset-0 z-[85] hidden items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4">
         <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl max-w-md w-full p-6 border border-slate-200 dark:border-slate-800 space-y-4">
             <h3 class="text-lg font-bold text-slate-900 dark:text-white">Eigen oefening toevoegen</h3>
@@ -157,7 +159,7 @@
                         <div class="text-xs font-bold text-slate-700 dark:text-slate-200">Lichaamsgewicht op deze dag</div>
                         <div class="flex items-center gap-2">
                             <div class="relative w-24">
-                                <input id="training-weight-input" type="number" step="0.1" min="35" max="220" placeholder="82.0" onchange="onDayWeightChange(this.value)" class="w-full pl-3 pr-7 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-extrabold text-right">
+                                <input id="training-weight-input" type="number" step="0.1" min="35" max="220" inputmode="decimal" placeholder="82.0" onchange="onDayWeightChange(this.value)" class="w-full pl-3 pr-7 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-extrabold text-right">
                                 <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-bold text-slate-400">kg</span>
                             </div>
                             <button type="button" id="btn-save-weight" onclick="saveDayWeight()" class="px-3 py-1.5 rounded-xl bg-sky-600 text-white text-xs font-bold">Bewaar</button>
@@ -252,6 +254,8 @@
                                 <button type="button" onclick="openTimerTool('rest')" class="px-2.5 py-1.5 rounded-xl bg-sky-600 text-white text-xs font-bold">Rust</button>
                             </div>
                         </div>
+                        <!-- [UI: KRACHT-BLOK DAGTOTALEN] -->
+                        <div id="strength-daily-totals" class="px-4 sm:px-5 pt-4 grid grid-cols-3 gap-2 text-center"></div>
                         <div id="strength-editor-container" class="p-4 sm:p-5 space-y-4"></div>
                     </div>
 
@@ -356,16 +360,22 @@
                     </div>
                 </div>
 
-                <!-- [UI: PR'S / LAATSTE SCORES PER OEFENING] -->
+                <!-- [UI: MAX KRACHT PER FOCUS & LAATSTE SCORES] -->
                 <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-slate-800 space-y-3">
-                    <h3 class="text-base font-extrabold">Laatste &amp; Beste Scores per Oefening</h3>
+                    <h3 class="text-base font-extrabold">Max Kracht per Focus</h3>
+                    <div id="focus-max-list" class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs"></div>
+                    <h3 class="text-base font-extrabold pt-2">Laatste &amp; Beste Scores per Oefening</h3>
                     <div id="exercise-prs-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs"></div>
                 </div>
 
-                <!-- [UI: GEWICHTSVERLOOP] -->
+                <!-- [UI: GEWICHTSVERLOOP GRAFIEK & LIJST] -->
                 <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-slate-800 space-y-3">
-                    <h3 class="text-base font-extrabold">Gewichtsverloop</h3>
-                    <div id="weight-history-list" class="space-y-1.5"></div>
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h3 class="text-base font-extrabold">Gewichtsverloop (Trendlijn)</h3>
+                        <span id="weight-chart-stats" class="text-xs font-bold text-sky-600 dark:text-sky-400"></span>
+                    </div>
+                    <div id="weight-chart-container" class="w-full overflow-x-auto"></div>
+                    <div id="weight-history-list" class="space-y-1.5 pt-2"></div>
                 </div>
 
                 <!-- [UI: HISTORIE & BACK-UP/SYNC] -->
@@ -460,7 +470,6 @@
     <script>
         /* ==============================================================
            [SEC: CONFIG & CONSTANTEN]
-           Zoek hier om datums, opslagsleutels of methoden aan te passen.
            ============================================================== */
         const STORAGE_KEY = 'iron_gravity_minimal_v2';
         const SYNC_CONFIG_KEY = 'iron_gravity_sync_config_v1';
@@ -483,7 +492,6 @@
 
         /* ==============================================================
            [SEC: OEFENINGEN & OVERCOMING GRAVITY CATALOGI]
-           Zoek hier om oefeningen, skills of progressies toe te voegen.
            ============================================================== */
         const STRENGTH_EXERCISES = [
             { id: 'pullups', name: 'Pull-ups (Strict)', focus: 'pull' },
@@ -500,6 +508,7 @@
             { id: 'goblet_squat', name: 'KB Goblet Squat', focus: 'squat' },
             { id: 'split_squat', name: 'Bulgarian Split Squat', focus: 'squat' },
             { id: 'bw_squat', name: 'Bodyweight Squat', focus: 'squat' },
+            // Pull
             { id: 'assisted_oac', name: 'Assisted One Arm Chin-ups (per arm)', focus: 'pull' },
             { id: 'close_chinups', name: 'Close Grip Chin-ups', focus: 'pull' },
             { id: 'wide_arched_pullups', name: 'Wide Arched Back Pull-ups', focus: 'pull' },
@@ -507,21 +516,23 @@
             { id: 'dead_hangs', name: 'Dead Hangs (sec)', focus: 'pull' },
             { id: 'wide_pullups', name: 'Wide Pull-ups', focus: 'pull' },
             { id: 'wide_inverted_rows', name: 'Wide Inverted Rows', focus: 'pull' },
+            { id: 'toes_to_bar', name: 'Toes to Bar', focus: 'pull' },
+            // Push
             { id: 'wall_hspu', name: 'Wall Handstand Push-ups', focus: 'push' },
             { id: 'clapping_pushups', name: 'Clapping Push-ups', focus: 'push' },
             { id: 'pseudo_planche_pushups', name: 'Pseudo Planche Push-ups', focus: 'push' },
             { id: 'diamond_pushups', name: 'Diamond Push-ups', focus: 'push' },
             { id: 'knuckle_pushups', name: 'Knuckle Push-ups', focus: 'push' },
+            { id: 'long_lever_plank', name: 'Long Lever Plank (sec)', focus: 'push' },
+            { id: 'side_planks', name: 'Side Planks (sec)', focus: 'push' },
+            // Squat / Legs & Abs
             { id: 'pistol_squats', name: 'Pistol Squats (per leg)', focus: 'squat' },
             { id: 'cossack_squats', name: 'Cossack Squats (per leg)', focus: 'squat' },
             { id: 'switching_lunges', name: 'Switching Lunges (per leg)', focus: 'squat' },
             { id: 'horse_stance', name: 'Horse Stance (sec)', focus: 'squat' },
             { id: 'single_leg_calf_raises', name: 'Single Leg Calf Raises', focus: 'squat' },
             { id: 'situps', name: 'Situps', focus: 'squat' },
-            { id: 'toes_to_bar', name: 'Toes to Bar', focus: 'pull' },
-            { id: 'long_lever_plank', name: 'Long Lever Plank (sec)', focus: 'push' },
-            { id: 'russian_twists', name: 'Russian Twists (per side)', focus: 'squat' },
-            { id: 'side_planks', name: 'Side Planks (sec)', focus: 'push' }
+            { id: 'russian_twists', name: 'Russian Twists (per side)', focus: 'squat' }
         ];
 
         const OG_SKILLS_LIBRARY = [
@@ -574,7 +585,6 @@
 
         /* ==============================================================
            [SEC: HELPERS & STATE]
-           Zoek hier om de opslagstructuur of datum-helpers aan te passen.
            ============================================================== */
         let appState = null;
         let currentTab = 'training';
@@ -582,6 +592,10 @@
         let draftWorkout = null;
         let unlockedDayDate = null;
         let pendingCustomExTarget = null;
+        let calYear = new Date().getFullYear();
+        let calMonth = new Date().getMonth();
+        let driveSyncTimeout = null;
+        let lastDrivePullMs = 0;
 
         function isDaySaved(iso) {
             return Boolean(appState?.workouts && appState.workouts[iso]);
@@ -596,11 +610,6 @@
             renderAll();
             showToast('Dag vrijgegeven om aan te passen', 'info');
         }
-
-        let calYear = new Date().getFullYear();
-        let calMonth = new Date().getMonth();
-        let driveSyncTimeout = null;
-        let lastDrivePullMs = 0;
 
         function getTodayISO() {
             const d = new Date();
@@ -647,13 +656,13 @@
                 coreRoutine: 'A',
                 coreSec: 30,
                 coreRounds: 1,
-                workouts: {},                // { 'YYYY-MM-DD': workoutObject }
-                bodyWeights: {},             // { 'YYYY-MM-DD': number }
-                customExercises: [],         // [{ id, name, type: 'skill'|'strength', focus }]
-                ogSkillSteps: {},            // { skillId: stepIdx }
-                ogSkillMet: {},              // { 'skillId_idx': true }
-                ogProgLevels: {},            // { trackId: lvlIdx }
-                ogProgMet: {},               // { 'trackId_idx': true }
+                workouts: {},
+                bodyWeights: {},
+                customExercises: [],
+                ogSkillSteps: {},
+                ogSkillMet: {},
+                ogProgLevels: {},
+                ogProgMet: {},
                 updatedAt: Date.now()
             };
         }
@@ -748,7 +757,6 @@
 
         /* ==============================================================
            [SEC: LAATSTE SCORE / VOORUITGANG LOGICA]
-           Zoek hier om aan te passen hoe de laatste waarde wordt berekend.
            ============================================================== */
         function summarizePhaseSets(phase) {
             if (!phase || !Array.isArray(phase.sets)) return '';
@@ -947,8 +955,7 @@
         }
 
         /* ==============================================================
-           [SEC: PHASE EDITOR (SKILL & KRACHT)]
-           Zoek hier om de invoer voor sets, methoden of kg aan te passen.
+           [SEC: PHASE EDITOR (SKILL & KRACHT) + DAGTOTALEN]
            ============================================================== */
         function addPhaseExercise(phaseKey) {
             if (isDayReadOnly()) return;
@@ -1042,7 +1049,7 @@
                             </div>
                             <div class="sm:col-span-2">
                                 <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Sets</label>
-                                <input ${dis} type="number" min="1" max="20" value="${item.sets.length}" onchange="onPhaseSetCountChange('${phaseKey}', ${exIdx}, this.value)" class="w-full px-2 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold text-center">
+                                <input ${dis} type="number" min="1" max="20" inputmode="numeric" value="${item.sets.length}" onchange="onPhaseSetCountChange('${phaseKey}', ${exIdx}, this.value)" class="w-full px-2 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold text-center">
                             </div>
                         </div>
                         ${lastHtml}
@@ -1050,8 +1057,8 @@
                             ${item.sets.map((s, i) => `
                                 <div class="grid grid-cols-12 gap-2 items-center p-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
                                     <span class="col-span-2 text-xs font-extrabold text-slate-500">Set ${i + 1}</span>
-                                    <input ${dis} type="text" value="${escapeHtml(s.value)}" placeholder="${valPlaceholder}" oninput="draftWorkout['${phaseKey}'].exercises[${exIdx}].sets[${i}].value=this.value" class="col-span-4 px-2 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-center text-sm font-bold">
-                                    <input ${dis} type="number" step="0.5" value="${escapeHtml(s.kg)}" placeholder="kg" oninput="draftWorkout['${phaseKey}'].exercises[${exIdx}].sets[${i}].kg=this.value" class="col-span-4 px-2 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-center text-sm font-bold">
+                                    <input ${dis} type="number" inputmode="numeric" pattern="[0-9]*" min="0" value="${escapeHtml(s.value)}" placeholder="${valPlaceholder}" oninput="draftWorkout['${phaseKey}'].exercises[${exIdx}].sets[${i}].value=this.value;if('${phaseKey}'==='strength')renderStrengthDailyTotals();" class="col-span-4 px-2 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-center text-sm font-bold">
+                                    <input ${dis} type="number" step="0.5" inputmode="decimal" value="${escapeHtml(s.kg)}" placeholder="kg" oninput="draftWorkout['${phaseKey}'].exercises[${exIdx}].sets[${i}].kg=this.value;if('${phaseKey}'==='strength')renderStrengthDailyTotals();" class="col-span-4 px-2 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-center text-sm font-bold">
                                     <input ${dis} type="checkbox" ${s.done ? 'checked' : ''} onchange="draftWorkout['${phaseKey}'].exercises[${exIdx}].sets[${i}].done=this.checked" class="col-span-2 w-4 h-4 mx-auto rounded text-${accent}-600">
                                 </div>
                             `).join('')}
@@ -1065,6 +1072,47 @@
                 <button type="button" ${dis} onclick="addPhaseExercise('${phaseKey}')" class="w-full py-2.5 rounded-xl border border-dashed border-${accent}-400 text-${accent}-700 dark:text-${accent}-300 text-xs font-extrabold hover:bg-${accent}-50/50 dark:hover:bg-${accent}-950/20 ${ro ? 'opacity-50' : ''}">
                     + Oefening toevoegen
                 </button>
+            `;
+            if (phaseKey === 'strength') renderStrengthDailyTotals();
+        }
+
+        function computeStrengthDailyTotals(phase) {
+            const list = Array.isArray(phase?.exercises) ? phase.exercises : (phase ? [phase] : []);
+            let totalSets = 0;
+            let totalReps = 0;
+            let maxKg = 0;
+            list.forEach(item => {
+                if (!item || !Array.isArray(item.sets)) return;
+                item.sets.forEach(s => {
+                    if (!s) return;
+                    const hasVal = String(s.value ?? '').trim() !== '';
+                    const kgNum = Number(String(s.kg ?? '').replace(',', '.'));
+                    if (hasVal || (!Number.isNaN(kgNum) && kgNum > 0)) totalSets++;
+                    const repMatch = String(s.value ?? '').match(/(\d+(?:[.,]\d+)?)/);
+                    if (repMatch) totalReps += Number(repMatch[1].replace(',', '.')) || 0;
+                    if (!Number.isNaN(kgNum) && kgNum > maxKg) maxKg = kgNum;
+                });
+            });
+            return { totalSets, totalReps, maxKg };
+        }
+
+        function renderStrengthDailyTotals() {
+            const el = document.getElementById('strength-daily-totals');
+            if (!el) return;
+            const t = computeStrengthDailyTotals(draftWorkout?.strength);
+            el.innerHTML = `
+                <div class="p-2.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-900/50">
+                    <div class="text-[10px] font-bold uppercase text-emerald-700 dark:text-emerald-300">Totaal reps</div>
+                    <div class="text-base font-black text-emerald-900 dark:text-emerald-100">${t.totalReps}</div>
+                </div>
+                <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/70">
+                    <div class="text-[10px] font-bold uppercase text-slate-500">Totaal sets</div>
+                    <div class="text-base font-black">${t.totalSets}</div>
+                </div>
+                <div class="p-2.5 rounded-xl bg-sky-50/70 dark:bg-sky-950/30 border border-sky-200/70 dark:border-sky-900/50">
+                    <div class="text-[10px] font-bold uppercase text-sky-700 dark:text-sky-300">Max kg</div>
+                    <div class="text-base font-black text-sky-900 dark:text-sky-100">${t.maxKg > 0 ? `${formatKg(t.maxKg)} kg` : '—'}</div>
+                </div>
             `;
         }
 
@@ -1092,7 +1140,7 @@
         function resetWarmupFlow() { stopWarmupFlow(); wuState.index = 0; wuState.remainingSec = getStepSec(getActiveWarmupSteps()[0]); renderWarmupSection(); }
         function skipWarmupStep() {
             const steps = getActiveWarmupSteps();
-            if (steps[wuState.index]) draftWorkout.warmupDone[steps[wuState.index].id] = true;
+            if (!isDayReadOnly() && steps[wuState.index]) draftWorkout.warmupDone[steps[wuState.index].id] = true;
             wuState.index = (wuState.index + 1) % steps.length;
             wuState.remainingSec = getStepSec(steps[wuState.index]);
             wuState.lastBeepSec = null;
@@ -1122,6 +1170,7 @@
             const steps = getActiveWarmupSteps(), mode = appState.warmupMode || 'full';
             const done = steps.filter(s => draftWorkout.warmupDone[s.id]).length;
             const totalSec = steps.reduce((sum, s) => sum + getStepSec(s), 0);
+            const ro = isDayReadOnly();
             document.getElementById('wu-mode-full').className = mode === 'full' ? 'px-3 py-1 rounded-lg text-xs font-extrabold bg-amber-500 text-white' : 'px-3 py-1 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800';
             document.getElementById('wu-mode-compact').className = mode === 'compact' ? 'px-3 py-1 rounded-lg text-xs font-extrabold bg-amber-500 text-white' : 'px-3 py-1 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800';
             document.getElementById('warmup-progress-text').textContent = `${done}/${steps.length} afgevinkt`;
@@ -1140,7 +1189,7 @@
             document.getElementById('warmup-list').innerHTML = steps.map((s, i) => `
                 <div class="flex items-center justify-between px-3 py-1.5 rounded-xl border text-xs ${i === wuState.index ? 'border-amber-400 bg-amber-50/60 dark:bg-amber-950/30' : 'border-slate-200 dark:border-slate-800'}">
                     <span class="font-bold">${i + 1}. ${escapeHtml(s.title)}</span>
-                    <input type="checkbox" ${draftWorkout.warmupDone[s.id] ? 'checked' : ''} onchange="draftWorkout.warmupDone['${s.id}']=this.checked;renderWarmupSection()" class="w-4 h-4 rounded text-amber-500">
+                    <input type="checkbox" ${ro ? 'disabled' : ''} ${draftWorkout.warmupDone[s.id] ? 'checked' : ''} onchange="draftWorkout.warmupDone['${s.id}']=this.checked;renderWarmupSection()" class="w-4 h-4 rounded text-amber-500">
                 </div>`).join('');
         }
 
@@ -1403,11 +1452,20 @@
             document.getElementById('consistency-heatmap').innerHTML = hCells.join('');
             document.getElementById('consistency-summary').textContent = `${trainCount} trainingen`;
 
-            // Laatste scores per oefening
+            // Max krachtblok per focus & laatste scores per oefening
             const exMap = new Map();
+            const focusMax = {
+                push:  { maxReps: 0, maxKg: 0 },
+                pull:  { maxReps: 0, maxKg: 0 },
+                hinge: { maxReps: 0, maxKg: 0 },
+                squat: { maxReps: 0, maxKg: 0 }
+            };
+
             Object.keys(appState.workouts).sort((a, b) => b.localeCompare(a)).forEach(d => {
                 const w = appState.workouts[d];
                 if (!w || w.focus === 'rest') return;
+                const fKey = focusMax[w.focus] ? w.focus : null;
+
                 ['skill', 'strength'].forEach(k => {
                     const p = w[k];
                     const items = Array.isArray(p?.exercises) ? p.exercises : (p ? [p] : []);
@@ -1416,9 +1474,29 @@
                             const sum = summarizePhaseSets(item);
                             if (sum) exMap.set(item.exerciseId, { date: d, sum });
                         }
+                        if (k === 'strength' && fKey && Array.isArray(item?.sets)) {
+                            item.sets.forEach(s => {
+                                const repMatch = String(s?.value ?? '').match(/(\d+(?:[.,]\d+)?)/);
+                                const reps = repMatch ? Number(repMatch[1].replace(',', '.')) : 0;
+                                const kg = Number(String(s?.kg ?? '').replace(',', '.'));
+                                if (reps > focusMax[fKey].maxReps) focusMax[fKey].maxReps = reps;
+                                if (!Number.isNaN(kg) && kg > focusMax[fKey].maxKg) focusMax[fKey].maxKg = kg;
+                            });
+                        }
                     });
                 });
             });
+
+            document.getElementById('focus-max-list').innerHTML = ['push', 'pull', 'hinge', 'squat'].map(f => {
+                const fm = focusMax[f];
+                return `
+                    <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70">
+                        <div class="text-[10px] font-extrabold uppercase text-emerald-600 dark:text-emerald-400">${f}</div>
+                        <div class="font-black text-sm mt-0.5">${fm.maxReps > 0 ? `${fm.maxReps} reps` : '—'}</div>
+                        <div class="text-[11px] text-slate-500">${fm.maxKg > 0 ? `Max ${formatKg(fm.maxKg)} kg` : 'Geen kg'}</div>
+                    </div>`;
+            }).join('');
+
             document.getElementById('exercise-prs-list').innerHTML = exMap.size
                 ? Array.from(exMap.entries()).map(([id, info]) => `
                     <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70">
@@ -1427,14 +1505,55 @@
                     </div>`).join('')
                 : '<div class="text-slate-500">Nog geen gelogde oefeningen.</div>';
 
-            // Gewichtsverloop
-            const wDates = Object.keys(appState.bodyWeights).sort((a, b) => b.localeCompare(a));
-            document.getElementById('weight-history-list').innerHTML = wDates.length
-                ? wDates.slice(0, 12).map(d => `
+            // Gewichtsverloop SVG-trendlijn + recente lijst
+            const wDatesAsc = Object.keys(appState.bodyWeights).sort((a, b) => a.localeCompare(b));
+            const chartEl = document.getElementById('weight-chart-container');
+            const statsEl = document.getElementById('weight-chart-stats');
+            const listEl = document.getElementById('weight-history-list');
+
+            if (!wDatesAsc.length) {
+                statsEl.textContent = 'Geen data';
+                chartEl.innerHTML = '<div class="text-xs text-slate-500 py-4">Nog geen gewicht gelogd.</div>';
+                listEl.innerHTML = '';
+            } else {
+                const points = wDatesAsc.map(d => ({ date: d, kg: Number(appState.bodyWeights[d]) || 0 }));
+                const minKg = Math.min(...points.map(p => p.kg));
+                const maxKg = Math.max(...points.map(p => p.kg));
+                const latest = points[points.length - 1];
+                statsEl.textContent = `Laatste: ${formatKg(latest.kg)} kg · Min: ${formatKg(minKg)} · Max: ${formatKg(maxKg)}`;
+
+                const width = Math.max(340, points.length * 56);
+                const height = 170;
+                const padX = 36, padY = 24;
+                const span = Math.max(0.5, maxKg - minKg);
+
+                const coords = points.map((p, idx) => {
+                    const x = points.length === 1 ? width / 2 : padX + (idx / (points.length - 1)) * (width - padX * 2);
+                    const y = height - padY - ((p.kg - minKg) / span) * (height - padY * 2);
+                    return { ...p, x, y };
+                });
+                const poly = coords.map(c => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ');
+
+                chartEl.innerHTML = `
+                    <svg viewBox="0 0 ${width} ${height}" class="w-full min-w-[340px] h-44 select-none">
+                        <line x1="${padX}" y1="${height - padY}" x2="${width - padX}" y2="${height - padY}" stroke="currentColor" class="text-slate-300 dark:text-slate-700" stroke-width="1"/>
+                        <polyline fill="none" stroke="#0284c7" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="${poly}"/>
+                        ${coords.map(c => `
+                            <g>
+                                <circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="4" fill="#0284c7"/>
+                                <text x="${c.x.toFixed(1)}" y="${Math.max(12, c.y - 8).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="700" fill="currentColor" class="text-slate-700 dark:text-slate-200">${formatKg(c.kg)}</text>
+                                <text x="${c.x.toFixed(1)}" y="${height - 6}" text-anchor="middle" font-size="9" fill="currentColor" class="text-slate-400">${c.date.slice(5)}</text>
+                            </g>
+                        `).join('')}
+                    </svg>
+                `;
+
+                const wDatesDesc = [...wDatesAsc].reverse().slice(0, 12);
+                listEl.innerHTML = wDatesDesc.map(d => `
                     <div class="flex justify-between px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/60 text-xs">
                         <span>${formatNLDate(d)}</span><strong class="text-sky-600 dark:text-sky-400">${formatKg(appState.bodyWeights[d])} kg</strong>
-                    </div>`).join('')
-                : '<div class="text-xs text-slate-500">Nog geen gewicht gelogd.</div>';
+                    </div>`).join('');
+            }
 
             renderSyncConfigUI();
         }
